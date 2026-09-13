@@ -1,0 +1,5 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/init.cpp:3:13:void init_RCC()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/init.cpp:18:13:void init_LED()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/init.cpp:26:13:void init_SPI()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/init.cpp:71:13:void init_BUT()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/init.cpp:79:6:void INIT()	8	static

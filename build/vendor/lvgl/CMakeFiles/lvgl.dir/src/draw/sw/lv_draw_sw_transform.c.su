@@ -1,0 +1,10 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:524:21:unpremultiply	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:887:13:transform_a8	80	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:965:13:transform_al88	96	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:1083:13:transform_point_upscaled	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:331:13:transform_rgb888	88	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:431:13:transform_argb8888	80	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:541:13:transform_argb8888_premultiplied	80	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:771:13:transform_rgb565a8_swapped	96	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:656:13:transform_rgb565a8	96	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_transform.c:108:6:lv_draw_sw_transform	208	static

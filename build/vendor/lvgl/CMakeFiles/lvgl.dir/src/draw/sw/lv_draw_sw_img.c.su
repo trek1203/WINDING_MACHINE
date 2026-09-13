@@ -1,0 +1,11 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/blend/../../../misc/lv_color.h:338:20:lv_color_is_in_range	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:973:13:apply_mask	184	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:792:13:recolor	80	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:395:13:recolor_only	160	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:314:13:radius_only	168	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/blend/../../../misc/lv_color.h:353:26:lv_color16_to_color	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:599:13:colorkey_and_recolor	136	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:464:13:transform_and_recolor	192	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:219:13:img_draw_core	120	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:204:6:lv_draw_sw_image	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_img.c:107:6:lv_draw_sw_layer	152	static

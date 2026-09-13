@@ -1,0 +1,7 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_blur.c:369:13:blur_1_bytes_init	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_blur.c:382:13:blur_3_bytes_init	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_blur.c:401:13:blur_2_bytes_init	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_blur.c:432:24:blur_2_bytes	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_blur.c:470:20:blur_3_bytes	4	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_blur.c:494:16:get_rounded_edge_point	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/draw/sw/lv_draw_sw_blur.c:59:6:lv_draw_sw_blur	144	static

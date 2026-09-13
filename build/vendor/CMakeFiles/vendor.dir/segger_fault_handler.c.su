@@ -1,0 +1,2 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/segger_fault_handler.c:248:6:HardFault_Handler	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/segger_fault_handler.c:266:6:HardFaultHandler	4	static

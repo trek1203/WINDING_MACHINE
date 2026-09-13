@@ -1,0 +1,2 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_display.cpp:28:27:void {anonymous}::my_flush_cb_dma(lv_display_t*, const lv_area_t*, uint8_t*)	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_display.cpp:12:6:void disp_init()	16	static

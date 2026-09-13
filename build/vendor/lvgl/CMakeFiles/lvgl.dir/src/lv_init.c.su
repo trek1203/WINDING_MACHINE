@@ -1,0 +1,5 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/lv_init.c:126:20:lv_global_init	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/lv_init.c:158:20:lv_cleanup_devices	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/lv_init.c:169:6:lv_is_initialized	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/lv_init.c:179:6:lv_init	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/lv_init.c:423:6:lv_deinit	8	static

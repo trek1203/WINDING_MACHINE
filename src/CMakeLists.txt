@@ -1,0 +1,24 @@
+add_library(app OBJECT)
+
+target_sources(app PRIVATE 
+    main.cpp
+    init.cpp
+    driver_protocols.cpp
+    driver_st7789.cpp
+    driver_int.cpp
+    driver_button.cpp
+    driver_display.cpp
+    ${LVGL_SOURCES}
+)
+
+target_include_directories(app PRIVATE
+    ${PROJECT_SOURCE_DIR}/vendor/
+    ${PROJECT_SOURCE_DIR}/vendor/FreeRTOS/include/
+    ${PROJECT_SOURCE_DIR}/vendor/FreeRTOS/portable/GCC/ARM_CM4F/
+    ${CMAKE_CURRENT_SOURCE_DIR}/
+)
+
+include_directories(SYSTEM 
+    ${PROJECT_SOURCE_DIR}/vendor/lvgl
+    ${PROJECT_SOURCE_DIR}  
+)

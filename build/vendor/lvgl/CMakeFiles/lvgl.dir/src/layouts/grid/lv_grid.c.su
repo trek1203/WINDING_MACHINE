@@ -1,0 +1,17 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:610:16:grid_align	20	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:679:17:count_tracks	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:272:13:calc_free	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:374:20:calc_rows	56	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/../../core/lv_obj_style.h:336:23:lv_obj_get_style_space_left	32	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/../../core/lv_obj_style.h:352:23:lv_obj_get_style_space_top	32	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:107:23:get_margin_hor	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:112:23:get_margin_ver	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:280:20:calc_cols	56	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:231:20:calc	64	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:471:13:item_repos	88	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:188:13:grid_update	80	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:144:6:lv_grid_init	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:151:6:lv_obj_set_grid_dsc_array	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:158:6:lv_obj_set_grid_align	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:165:6:lv_obj_set_grid_cell	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/layouts/grid/lv_grid.c:179:9:lv_grid_fr	0	static

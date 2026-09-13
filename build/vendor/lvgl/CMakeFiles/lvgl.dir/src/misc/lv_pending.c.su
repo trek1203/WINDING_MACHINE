@@ -1,0 +1,7 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/misc/lv_pending.c:102:20:lv_pending_array_clear	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/misc/lv_pending.c:48:16:lv_pending_create	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/misc/lv_pending.c:68:6:lv_pending_set_free_cb	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/misc/lv_pending.c:77:6:lv_pending_add	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/misc/lv_pending.c:84:6:lv_pending_remove_all	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/misc/lv_pending.c:58:6:lv_pending_destroy	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/misc/lv_pending.c:92:6:lv_pending_swap	8	static

@@ -1,0 +1,12 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/lv_theme_default.c:733:13:theme_apply	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/../../../src/core/../misc/lv_style.h:639:20:lv_style_set_pad_gap	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/../../../src/core/../misc/lv_style.h:617:20:lv_style_set_pad_hor	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/../../../src/core/../misc/lv_style.h:628:20:lv_style_set_pad_ver	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/../../../src/core/../misc/lv_style.h:604:20:lv_style_set_pad_all	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/lv_theme_default.c:691:6:lv_theme_default_is_inited	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/lv_theme_default.c:1222:13:style_init_reset	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/lv_theme_default.c:198:13:style_init	104	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/lv_theme_default.c:625:14:lv_theme_default_init	40	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/lv_theme_default.c:1233:13:resolution_change_event_cb	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/lv_theme_default.c:698:14:lv_theme_default_get	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/themes/default/lv_theme_default.c:707:6:lv_theme_default_deinit	16	static

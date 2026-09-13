@@ -1,0 +1,5 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/list.c:79:6:vListInitialise	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/list.c:104:6:vListInitialiseItem	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/list.c:116:6:vListInsertEnd	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/list.c:145:6:vListInsert	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/list.c:212:13:uxListRemove	0	static

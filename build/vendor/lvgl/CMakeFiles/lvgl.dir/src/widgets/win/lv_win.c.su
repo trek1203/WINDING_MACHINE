@@ -1,0 +1,6 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/widgets/win/lv_win.c:93:13:lv_win_constructor	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/widgets/win/lv_win.c:46:12:lv_win_create	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/widgets/win/lv_win.c:79:12:lv_win_get_header	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/widgets/win/lv_win.c:54:12:lv_win_add_title	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/widgets/win/lv_win.c:64:12:lv_win_add_button	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl/src/widgets/win/lv_win.c:84:12:lv_win_get_content	8	static
