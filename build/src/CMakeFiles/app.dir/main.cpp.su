@@ -1,9 +1,8 @@
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:87:6:void vLedTask(void*)	8	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:98:6:void vDisplayTask(void*)	16	static
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:8:6:void vApplicationStackOverflowHook(TaskHandle_t, char*)	0	static
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:17:6:void vApplicationMallocFailedHook()	0	static
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:24:6:void vApplicationIdleHook()	0	static
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:30:6:void vApplicationGetIdleTaskMemory(StaticTask_t**, StackType_t**, uint32_t*)	0	static
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:66:6:void delay_ms(uint32_t)	8	static
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:75:21:uint32_t my_tick_get_cb()	8	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:121:16:int main()	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:87:6:void vLedTask(void*)	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/main.cpp:99:16:int main()	24	static

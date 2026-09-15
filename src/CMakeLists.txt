@@ -8,6 +8,8 @@ target_sources(app PRIVATE
     driver_int.cpp
     driver_button.cpp
     driver_display.cpp
+    driver_display_main_ui.cpp
+    driver_joystick.cpp
     ${LVGL_SOURCES}
 )
 

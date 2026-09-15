@@ -95,28 +95,6 @@ void vLedTask(void *pvParameters)
 }
 
 
-void vDisplayTask(void *pvParameters) {
-    (void)pvParameters;
-
-    disp_init();
-  
-
-    lv_obj_t * label = lv_label_create(lv_screen_active());
-    lv_label_set_text(label, "123456789");
-    lv_obj_set_style_text_font(label, &lv_font_montserrat_32, 0);
-    lv_obj_set_style_text_color(label, lv_color_make(0, 0, 255), 0);
-    lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
-
-
-    TickType_t xLastWakeTime = xTaskGetTickCount();
-    static constexpr uint32_t LVGL_TICK_MS = 5;     
-    
-    while(1) {
-        lv_tick_inc(LVGL_TICK_MS);
-        lv_timer_handler();
-        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(LVGL_TICK_MS));
-    }
-}
 // Главная функция
 extern "C" int main(void)
 {
@@ -126,14 +104,11 @@ extern "C" int main(void)
     spi_dma_semaphore = xSemaphoreCreateBinary();
     
     xTaskCreate(vDisplayTask, "DisplayTask", 8192, nullptr, tskIDLE_PRIORITY + 2, NULL);
-    xTaskCreate(vLedTask, "LED", 256, NULL, tskIDLE_PRIORITY + 1, NULL);
+    //xTaskCreate(vLedTask, "LED", 256, NULL, tskIDLE_PRIORITY + 1, NULL);
+    xTaskCreate(vInputTask, "InputTask", 1024, NULL, tskIDLE_PRIORITY + 2, &xInputTaskHandle);
    
     vTaskStartScheduler();
 
-    // Запускаем планировщик FreeRTOS
-    //vTaskStartScheduler();
-    
-    // Сюда никогда не должны попасть
     while(1)
     {  
         LED_OFF();

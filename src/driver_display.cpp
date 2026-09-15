@@ -110,3 +110,20 @@ void disp_init()
 
 }
 
+void vDisplayTask(void *pvParameters) {
+    (void)pvParameters;
+
+    disp_init();
+    display_main_ui();
+  
+    
+
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    static constexpr uint32_t LVGL_TICK_MS = 5;     
+    
+    while(1) {
+        lv_tick_inc(LVGL_TICK_MS);
+        lv_timer_handler();
+        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(LVGL_TICK_MS));
+    }
+}

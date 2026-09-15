@@ -92,6 +92,9 @@ if(TARGET lvgl)
         "-Wno-error" 
         "-Wno-conversion" 
         "-Wno-sign-conversion"
+        "-Wno-stack-usage"
+        "-Wno-unused-parameter"
+        "-Wno-format-nonliteral"
     )
 endif()
 #===========================================#

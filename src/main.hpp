@@ -12,6 +12,7 @@
 #include "driver_int.hpp"
 #include "driver_button.hpp"
 #include "driver_display.hpp"
+#include "driver_joystick.hpp"
 
 
 #ifdef __cplusplus
