@@ -4,6 +4,9 @@
 #define JOYSTICK_SW_BACK (1U << 1)
 
 volatile uint16_t joystick_adc_buf[2] = { 0 };
+volatile bool joystick_button_enter_active = false;
+volatile bool joystick_button_back_active = false;
+
 TaskHandle_t xInputTaskHandle = NULL;
 
 extern "C" {
@@ -40,10 +43,11 @@ void vInputTask(void *pvParameters)
     TickType_t xLastClickTickEnter = 0;
     TickType_t xLastClickTickBack = 0;
     const TickType_t xDebounceDelay = pdMS_TO_TICKS(250);
+    const TickType_t xHoldDelay = pdMS_TO_TICKS(50); 
 
     while(1)
     {
-        if(xTaskNotifyWait(0, ULONG_MAX, &ulInputNotifiedValue, portMAX_DELAY) == pdTRUE)
+        if(xTaskNotifyWait(0, ULONG_MAX, &ulInputNotifiedValue, pdMS_TO_TICKS(10)) == pdTRUE)
         {
             TickType_t xCurrentTick = xTaskGetTickCount();
 
@@ -51,9 +55,7 @@ void vInputTask(void *pvParameters)
             {
                 if((xCurrentTick - xLastClickTickEnter) > xDebounceDelay)
                 {
-                    if (led_x != nullptr) {
-                        LED_TOGGLE();
-                    }
+                    joystick_button_enter_active = true;
                     xLastClickTickEnter = xCurrentTick;
                 }
             }
@@ -61,13 +63,39 @@ void vInputTask(void *pvParameters)
             {
                 if((xCurrentTick - xLastClickTickBack) > xDebounceDelay)
                 {
-                    if (led_y != nullptr) {
-                        LED_TOGGLE();
-                    }
+                    joystick_button_back_active = true;
                     xLastClickTickBack = xCurrentTick;
                 }
             }
         }
+        TickType_t xNow = xTaskGetTickCount();
+        if(joystick_button_enter_active && ((xNow - xLastClickTickEnter) > xHoldDelay)) {
+            joystick_button_enter_active = false;
+        }
+        if(joystick_button_back_active && ((xNow - xLastClickTickBack) > xHoldDelay)) {
+            joystick_button_back_active = false;
+        }
     }
 }
 
+
+
+JoystikDir read_joystick_x_dir(){
+    uint16_t DEAD_ZONE = 250;
+    uint16_t CENTER = 2048;
+    uint16_t x_val = joystick_adc_buf[0];
+
+    if((CENTER - DEAD_ZONE) > x_val) return JOY_RIGHT;
+    if((CENTER + DEAD_ZONE) < x_val) return JOY_LEFT;
+    return JOY_CENTER;
+}
+
+JoystikDir read_joystick_y_dir(){
+    uint16_t DEAD_ZONE = 250;
+    uint16_t CENTER = 2048;
+    uint16_t y_val = joystick_adc_buf[1];
+
+    if((CENTER - DEAD_ZONE) > y_val) return JOY_UP;
+    if((CENTER + DEAD_ZONE) < y_val) return JOY_DOWN;
+    return JOY_CENTER;
+}

@@ -4,9 +4,12 @@ static constexpr uint32_t LV_BUF_SIZE = 284 * 10;
 static uint16_t lv_draw_buf[LV_BUF_SIZE];
 [[maybe_unused]] static uint16_t dma_line_buf[284];
 
+lv_group_t *widget_group = nullptr;
+
 namespace {
 [[maybe_unused]] void my_flush_cb_dma(lv_display_t * display, const lv_area_t * area, uint8_t * px_map);
 [[maybe_unused]] void my_flush_cb_cpu(lv_display_t * display, const lv_area_t * area, uint8_t * px_map);
+static void joystick_read_cb(lv_indev_t * indev, lv_indev_data_t * data);
 } 
 
 void disp_init()
@@ -21,6 +24,34 @@ void disp_init()
     //lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565_SWAPPED);
     lv_display_set_buffers(display, lv_draw_buf, nullptr, sizeof(lv_draw_buf), LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_cb(display, my_flush_cb_dma);
+
+    // Widget Group
+    widget_group = lv_group_create();
+    lv_group_set_default(widget_group);
+
+    // Input devices
+    lv_indev_t *joystick_indev = lv_indev_create();
+    lv_indev_set_type(joystick_indev, LV_INDEV_TYPE_KEYPAD);
+    lv_indev_set_read_cb(joystick_indev, joystick_read_cb);
+    lv_indev_set_group(joystick_indev, widget_group);
+}
+
+void vDisplayTask(void *pvParameters) {
+    (void)pvParameters;
+
+    disp_init();
+    display_main_ui();
+  
+    
+
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    static constexpr uint32_t LVGL_TICK_MS = 5;     
+    
+    while(1) {
+        lv_tick_inc(LVGL_TICK_MS);
+        lv_timer_handler();
+        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(LVGL_TICK_MS));
+    }
 }
 
  namespace {
@@ -106,24 +137,42 @@ void disp_init()
         lv_display_flush_ready(display);
     }
 
+    static void joystick_read_cb(lv_indev_t * indev, lv_indev_data_t * data){
+        (void)indev;
 
+        if(joystick_button_enter_active){
+            data->state = LV_INDEV_STATE_PRESSED;
+            data->key = LV_KEY_ENTER;
+            return;
+        } else if (joystick_button_back_active) {
+            data->state = LV_INDEV_STATE_PRESSED;
+            data->key = LV_KEY_ESC;
+            return;
+        }
 
-}
+        JoystikDir x_dir = read_joystick_x_dir();
+        JoystikDir y_dir = read_joystick_y_dir();
 
-void vDisplayTask(void *pvParameters) {
-    (void)pvParameters;
-
-    disp_init();
-    display_main_ui();
-  
-    
-
-    TickType_t xLastWakeTime = xTaskGetTickCount();
-    static constexpr uint32_t LVGL_TICK_MS = 5;     
-    
-    while(1) {
-        lv_tick_inc(LVGL_TICK_MS);
-        lv_timer_handler();
-        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(LVGL_TICK_MS));
+        if(x_dir == JOY_LEFT){
+            data->state = LV_INDEV_STATE_PRESSED;
+            data->key = LV_KEY_LEFT;
+        }
+        else if(x_dir == JOY_RIGHT){
+            data->state = LV_INDEV_STATE_PRESSED;
+            data->key = LV_KEY_RIGHT;
+        }
+        else if(y_dir == JOY_UP){
+            data->state = LV_INDEV_STATE_PRESSED;
+            data->key = LV_KEY_PREV;
+        }
+        else if(y_dir == JOY_DOWN){
+            data->state = LV_INDEV_STATE_PRESSED;
+            data->key = LV_KEY_NEXT;
+        }
+        else {
+            data->state = LV_INDEV_STATE_RELEASED;
+        }
     }
+
 }
+

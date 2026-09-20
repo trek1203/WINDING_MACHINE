@@ -2,6 +2,19 @@
 #include "main.hpp"
 
 extern volatile uint16_t joystick_adc_buf[2];
+extern volatile bool joystick_button_enter_active;
+extern volatile bool joystick_button_back_active; 
+
+enum JoystikDir {
+    JOY_CENTER = 0,
+    JOY_RIGHT,
+    JOY_LEFT,
+    JOY_UP,
+    JOY_DOWN
+};
+
 extern TaskHandle_t xInputTaskHandle;
 
 void vInputTask(void *pvParameters);
+JoystikDir read_joystick_x_dir();
+JoystikDir read_joystick_y_dir();
