@@ -9,7 +9,11 @@ target_sources(app PRIVATE
     driver_button.cpp
     driver_display.cpp
     driver_display_main_ui.cpp
+    driver_display_home_ui.cpp
+    driver_display_auto_ui.cpp
+    driver_display_manu_ui.cpp
     driver_joystick.cpp
+    driver_motor.cpp
     ${LVGL_SOURCES}
 )
 

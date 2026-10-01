@@ -4,10 +4,24 @@ static void init_RCC() // 100 MHz
     { 
         RCC->CR |= RCC_CR_HSEON; //External clocking 25MHz
         while(!(RCC->CR & RCC_CR_HSERDY)); //waiting for readiness
-        FLASH->ACR = (FLASH_ACR_PRFTEN | FLASH_ACR_ICEN | FLASH_ACR_DCEN | FLASH_ACR_LATENCY_1WS);
-        RCC->CFGR |= RCC_CFGR_SW_HSE; //As main clocki>ng
-        while((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSE);
-        SystemCoreClock = 25000000UL;
+        FLASH->ACR = (FLASH_ACR_PRFTEN | FLASH_ACR_ICEN | FLASH_ACR_DCEN | FLASH_ACR_LATENCY_3WS);
+
+        RCC->PLLCFGR = (25U << RCC_PLLCFGR_PLLM_Pos)    | // M = 25
+                 (200U << RCC_PLLCFGR_PLLN_Pos)   | // N = 200
+                 (0b00U << RCC_PLLCFGR_PLLP_Pos)  | // P = 2 
+                 (4U << RCC_PLLCFGR_PLLQ_Pos)     | // Q = 4
+                 RCC_PLLCFGR_PLLSRC_HSE; 
+
+        RCC->CR |= RCC_CR_PLLON;
+        while(!(RCC->CR & RCC_CR_PLLRDY));
+
+        RCC->CFGR &= ~(RCC_CFGR_HPRE | RCC_CFGR_PPRE1 | RCC_CFGR_PPRE2);
+        RCC->CFGR |= (RCC_CFGR_PPRE1_DIV2); 
+        
+        RCC->CFGR |= RCC_CFGR_SW_PLL;
+        while((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL);
+
+        SystemCoreClock = 100000000UL;
 
         //GPIO
         RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN 
@@ -20,6 +34,11 @@ static void init_RCC() // 100 MHz
 
         // --- SYSCFG --- //
         RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN; 
+
+        // --- TIMERS --- //
+        RCC->APB1ENR |= RCC_APB1ENR_TIM2EN; // Timer 2
+        RCC->APB1ENR |= RCC_APB1ENR_TIM3EN; // Timer 3
+
 }
 
 static void init_LED() // PC13 LED
@@ -123,6 +142,49 @@ static void init_joystick()
     NVIC_EnableIRQ(EXTI9_5_IRQn);
 }
 
+static void init_motor()
+{
+    GPIOB->MODER |= (0b10U << GPIO_MODER_MODE4_Pos) | (0b10U << GPIO_MODER_MODE3_Pos); // PB3 && PB4 == Alternate func
+    GPIOB->AFR[0] &= ~((0xFU << GPIO_AFRL_AFSEL3_Pos) | (0xFU << GPIO_AFRL_AFSEL4_Pos));
+    GPIOB->AFR[0] |= (0b0001U << GPIO_AFRL_AFSEL3_Pos);
+    GPIOB->AFR[0] |= (0b0010U << GPIO_AFRL_AFSEL4_Pos);
+    GPIOB->OSPEEDR &= ~(GPIO_OSPEEDR_OSPEED3_Msk | GPIO_OSPEEDR_OSPEED4_Msk); // Очистка
+    GPIOB->OSPEEDR |= (0b11U << GPIO_OSPEEDR_OSPEED3_Pos) | (0b11U << GPIO_OSPEEDR_OSPEED4_Pos);
+
+    // PB3 X
+    TIM2->PSC = 10 - 1; // 10 MHz
+    TIM2->ARR = 1000 - 1; // Задает частоту
+    TIM2->CCR2 = 500 - 1; // Заполнение
+
+    TIM2->CCMR1 &= ~TIM_CCMR1_CC2S_Msk; // Канал 2 выход
+    TIM2->CCMR1 |= (0b110U << TIM_CCMR1_OC2M_Pos); // PWM mode 1
+    TIM2->CCMR1 |= TIM_CCMR1_OC2PE; // Preload
+    TIM2->CR1 |= TIM_CR1_ARPE; // Буферизация
+    
+    // PB4 SP
+    TIM3->PSC = 10 - 1; // 10 MHz
+    TIM3->ARR = 1000 - 1; // Задает частоту
+    TIM3->CCR1 = 500 - 1; // Заполнение
+
+    TIM3->CCMR1 &= ~TIM_CCMR1_CC1S_Msk; // Канал 2 выход
+    TIM3->CCMR1 |= (0b110U << TIM_CCMR1_OC1M_Pos); // PWM mode 1
+    TIM3->CCMR1 |= TIM_CCMR1_OC1PE; // Preload
+    TIM3->CR1 |= TIM_CR1_ARPE; // Буферизация
+
+    // PA15 X DIR
+    GPIOA->MODER &= ~(0b11U << GPIO_MODER_MODER15_Pos);
+    GPIOA->MODER |= (0b01U << GPIO_MODER_MODER15_Pos); // Output
+    GPIOA->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED15_Pos); // Fast speed
+    GPIOA->BSRR |= GPIO_BSRR_BR15;
+    // PB5 SP DIR
+    GPIOB->MODER |= (0b01U << GPIO_MODER_MODER5_Pos); // Output
+    GPIOB->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED5_Pos); // Fast speed
+    GPIOB->BSRR |= GPIO_BSRR_BR5;
+    // PA12 EN
+    GPIOA->MODER |= (0b01U << GPIO_MODER_MODER12_Pos); // Output
+    GPIOA->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED12_Pos); // Fast speed
+    GPIOA->BSRR |= GPIO_BSRR_BS12;
+}
 
 
 void INIT(void){
@@ -130,4 +192,5 @@ void INIT(void){
     init_LED();
     init_joystick();
     init_SPI();
+    init_motor();
 }

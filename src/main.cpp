@@ -106,6 +106,7 @@ extern "C" int main(void)
     xTaskCreate(vDisplayTask, "DisplayTask", 8192, nullptr, tskIDLE_PRIORITY + 2, NULL);
     xTaskCreate(vLedTask, "LED", 256, NULL, tskIDLE_PRIORITY + 1, NULL);
     xTaskCreate(vInputTask, "InputTask", 1024, NULL, tskIDLE_PRIORITY + 2, &xInputTaskHandle);
+    xTaskCreate(vMotorsTestTask, "MotorTest", 1024, NULL, tskIDLE_PRIORITY + 3, NULL);
    
     vTaskStartScheduler();
 

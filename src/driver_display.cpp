@@ -6,10 +6,12 @@ static uint16_t lv_draw_buf[LV_BUF_SIZE];
 
 lv_group_t *widget_group = nullptr;
 
+lv_obj_t *active_screen_container = nullptr;
+
 namespace {
-[[maybe_unused]] void my_flush_cb_dma(lv_display_t * display, const lv_area_t * area, uint8_t * px_map);
-[[maybe_unused]] void my_flush_cb_cpu(lv_display_t * display, const lv_area_t * area, uint8_t * px_map);
-static void joystick_read_cb(lv_indev_t * indev, lv_indev_data_t * data);
+    [[maybe_unused]] void my_flush_cb_dma(lv_display_t * display, const lv_area_t * area, uint8_t * px_map);
+    [[maybe_unused]] void my_flush_cb_cpu(lv_display_t * display, const lv_area_t * area, uint8_t * px_map);
+    static void joystick_read_cb(lv_indev_t * indev, lv_indev_data_t * data);
 } 
 
 void disp_init()
@@ -21,7 +23,6 @@ void disp_init()
     if(display == nullptr) return;
     lv_display_set_rotation(display, LV_DISPLAY_ROTATION_90);
     
-    //lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565_SWAPPED);
     lv_display_set_buffers(display, lv_draw_buf, nullptr, sizeof(lv_draw_buf), LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_cb(display, my_flush_cb_dma);
 
@@ -40,17 +41,17 @@ void vDisplayTask(void *pvParameters) {
     (void)pvParameters;
 
     disp_init();
-    display_main_ui();
+    disp_switch_screen(SCR_MANU);
   
     
 
     TickType_t xLastWakeTime = xTaskGetTickCount();
-    static constexpr uint32_t LVGL_TICK_MS = 5;     
+    const TickType_t xPeriodTicks = pdMS_TO_TICKS(16);   
     
     while(1) {
-        lv_tick_inc(LVGL_TICK_MS);
+        lv_tick_inc(16);
         lv_timer_handler();
-        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(LVGL_TICK_MS));
+        vTaskDelayUntil(&xLastWakeTime, xPeriodTicks);
     }
 }
 
@@ -176,3 +177,62 @@ void vDisplayTask(void *pvParameters) {
 
 }
 
+    void disp_switch_screen(ScreenState new_state) {
+    // 1. Удаляем старый контейнер
+    if (active_screen_container != nullptr) {
+        lv_obj_del(active_screen_container);
+    }
+    
+    // 2. Очищаем группу навигации джойстика
+    lv_group_remove_all_objs(widget_group);
+
+    // 3. Создаем новый контейнер
+    active_screen_container = lv_obj_create(lv_screen_active());
+    lv_obj_set_size(active_screen_container, 284, 76);
+    lv_obj_set_style_pad_all(active_screen_container, 0, 0);
+    lv_obj_set_style_border_width(active_screen_container, 0, 0);
+
+    // 4. Наполняем его виджетами в зависимости от состояния
+    if (new_state == SCR_MAIN_MENU) display_main_ui();
+    else if (new_state == SCR_HOME) display_home_ui();
+    else if (new_state == SCR_AUTO) display_auto_ui();
+    else if (new_state == SCR_MANU) display_manu_ui();
+    // ... и так далее ...
+
+    // 5. Анимация
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, active_screen_container);
+    // Анимируем непрозрачность всего контейнера от 0 (невидим) до 255 (полностью видим)
+    lv_anim_set_exec_cb(&a, [](void * var, int32_t v) {
+        lv_obj_set_style_opa((lv_obj_t *)var, (lv_opa_t)v, 0);
+    });
+    lv_anim_set_values(&a, 0, 255);
+    lv_anim_set_duration(&a, 100); // Скорость появления - 0.25 секунды
+    lv_anim_start(&a);
+}
+
+void button_back_cb(lv_event_t * e){
+    lv_event_code_t code = lv_event_get_code(e);
+    if(code == LV_EVENT_KEY) {
+        uint32_t key = lv_event_get_key(e);
+        
+        if(key == LV_KEY_ESC) {
+            // Переключаемся на главное меню
+            disp_switch_screen(SCR_MAIN_MENU);
+        }
+    }
+}
+
+void button_back_create(){
+    lv_obj_add_event_cb(active_screen_container, button_back_cb, LV_EVENT_KEY, NULL);
+    lv_group_add_obj(widget_group, active_screen_container);
+
+    lv_obj_t *button_back = lv_button_create(active_screen_container);
+    lv_obj_set_size(button_back, 50, 16);
+    lv_obj_align(button_back, LV_ALIGN_TOP_LEFT, 5, 5);
+    lv_obj_t *button_back_label = lv_label_create(button_back);
+    lv_obj_set_style_text_font(button_back_label, &lv_font_montserrat_12, 0);
+    lv_label_set_text(button_back_label, "Back");
+    lv_obj_center(button_back_label);
+}

@@ -13,7 +13,7 @@
 #include "driver_button.hpp"
 #include "driver_display.hpp"
 #include "driver_joystick.hpp"
-
+#include "driver_motor.hpp"
 
 #ifdef __cplusplus
 extern "C" {
