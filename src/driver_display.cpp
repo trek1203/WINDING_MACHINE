@@ -8,6 +8,8 @@ lv_group_t *widget_group = nullptr;
 
 lv_obj_t *active_screen_container = nullptr;
 
+ScreenState active_screen = SCR_UNKNOWN;
+
 namespace {
     [[maybe_unused]] void my_flush_cb_dma(lv_display_t * display, const lv_area_t * area, uint8_t * px_map);
     [[maybe_unused]] void my_flush_cb_cpu(lv_display_t * display, const lv_area_t * area, uint8_t * px_map);
@@ -41,7 +43,7 @@ void vDisplayTask(void *pvParameters) {
     (void)pvParameters;
 
     disp_init();
-    disp_switch_screen(SCR_MANU);
+    disp_switch_screen(SCR_MAIN_MENU);
   
     
 
@@ -151,8 +153,14 @@ void vDisplayTask(void *pvParameters) {
             return;
         }
 
+        // Фильтр навигации кнопки BACK
+        if(active_screen == SCR_MANU || active_screen == SCR_HOME || active_screen == SCR_AUTO) {
+        data->state = LV_INDEV_STATE_RELEASED;
+        return; 
+    }
+
         JoystikDir x_dir = read_joystick_x_dir();
-        JoystikDir y_dir = read_joystick_y_dir();
+        JoystikDir y_dir = read_joystick_sp_dir();
 
         if(x_dir == JOY_LEFT){
             data->state = LV_INDEV_STATE_PRESSED;
@@ -177,7 +185,7 @@ void vDisplayTask(void *pvParameters) {
 
 }
 
-    void disp_switch_screen(ScreenState new_state) {
+void disp_switch_screen(ScreenState new_state) {
     // 1. Удаляем старый контейнер
     if (active_screen_container != nullptr) {
         lv_obj_del(active_screen_container);
@@ -193,12 +201,27 @@ void vDisplayTask(void *pvParameters) {
     lv_obj_set_style_border_width(active_screen_container, 0, 0);
 
     // 4. Наполняем его виджетами в зависимости от состояния
-    if (new_state == SCR_MAIN_MENU) display_main_ui();
+    if (new_state == SCR_MAIN_MENU){
+        if(active_screen == SCR_MANU){
+            motors_disable();
+            if(vMotorsManuTaskHandle != nullptr){
+                vTaskDelete(vMotorsManuTaskHandle); // Удаляем задачу ручного управления моторами
+                vMotorsManuTaskHandle = nullptr;
+            } 
+        } 
+        display_main_ui();
+    }
     else if (new_state == SCR_HOME) display_home_ui();
     else if (new_state == SCR_AUTO) display_auto_ui();
     else if (new_state == SCR_MANU) display_manu_ui();
     // ... и так далее ...
-
+    else { 
+        active_screen = SCR_UNKNOWN;
+        goto M_ANIM;
+    }
+    active_screen = new_state;
+    
+    M_ANIM:
     // 5. Анимация
     lv_anim_t a;
     lv_anim_init(&a);
@@ -225,9 +248,21 @@ void button_back_cb(lv_event_t * e){
 }
 
 void button_back_create(){
-    lv_obj_add_event_cb(active_screen_container, button_back_cb, LV_EVENT_KEY, NULL);
-    lv_group_add_obj(widget_group, active_screen_container);
+    // Создаем скрытый объект-заглушку для приема фокуса клавиатуры/джойстика
+    lv_obj_t * dummy_receiver = lv_obj_create(active_screen_container);
+    lv_obj_set_size(dummy_receiver, 0, 0); // Нулевой размер, его не видно
+    
+    lv_obj_set_style_border_width(dummy_receiver, 0, 0);
+    lv_obj_set_style_bg_opa(dummy_receiver, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_pad_all(dummy_receiver, 0, 0);
+    lv_obj_set_scrollbar_mode(dummy_receiver, LV_SCROLLBAR_MODE_OFF);
 
+    lv_obj_add_event_cb(dummy_receiver, button_back_cb, LV_EVENT_KEY, NULL);
+
+    lv_group_add_obj(widget_group, dummy_receiver);
+    lv_group_focus_obj(dummy_receiver);
+
+    // Визуал кнопки
     lv_obj_t *button_back = lv_button_create(active_screen_container);
     lv_obj_set_size(button_back, 50, 16);
     lv_obj_align(button_back, LV_ALIGN_TOP_LEFT, 5, 5);
@@ -235,4 +270,8 @@ void button_back_create(){
     lv_obj_set_style_text_font(button_back_label, &lv_font_montserrat_12, 0);
     lv_label_set_text(button_back_label, "Back");
     lv_obj_center(button_back_label);
+
+    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
 }

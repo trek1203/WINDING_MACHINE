@@ -1,4 +1,4 @@
-#include "dirver_protocols.hpp"
+#include "driver_protocols.hpp"
 
 SemaphoreHandle_t spi_dma_semaphore = nullptr;
 

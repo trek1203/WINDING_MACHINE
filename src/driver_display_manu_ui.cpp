@@ -4,6 +4,7 @@ static float manual_x_pos = 1234.56f;
 static float manual_sp_pos = 7890.12f;
 
 void display_manu_ui(){
+    lv_obj_set_scrollbar_mode(active_screen_container, LV_SCROLLBAR_MODE_OFF);
     button_back_create();
     
     lv_obj_t *flex_coordinates = lv_obj_create(active_screen_container);
@@ -59,4 +60,8 @@ void display_manu_ui(){
     int_part = (int32_t)manual_sp_pos; // Получим 9999
     frac_part = (int32_t)((manual_sp_pos - (float)int_part) * 100.0f); 
     lv_label_set_text_fmt(label_sp_val, "%ld.%02ld", (long int)int_part, (long int)frac_part);
+
+    if (vMotorsManuTaskHandle == nullptr) {
+        xTaskCreate(vMotorsManuTask, "ManuTask", 256, NULL, tskIDLE_PRIORITY + 3, &vMotorsManuTaskHandle);
+    }
 }

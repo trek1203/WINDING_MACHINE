@@ -5,13 +5,9 @@ extern lv_obj_t *led_x;
 extern lv_obj_t *led_y;
 extern lv_group_t *widget_group;
 extern lv_obj_t *active_screen_container;
+extern ScreenState active_screen; // Экран который активен в данный момент
 
-enum ScreenState {
-    SCR_MAIN_MENU = 0,
-    SCR_HOME,
-    SCR_AUTO,
-    SCR_MANU
-};
+
 
 void disp_init();
 void vDisplayTask(void *pvParameters);

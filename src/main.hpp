@@ -4,10 +4,15 @@
 #include "task.h"
 #include "semphr.h"
 
+#include <stdarg.h>
+#include <stdio.h>
+
 #include "lvgl.h"
 
+#include "core_log.hpp"
+#include "common_types.hpp"
 #include "init.hpp"
-#include "dirver_protocols.hpp"
+#include "driver_protocols.hpp"
 #include "driver_st7789.hpp"
 #include "driver_int.hpp"
 #include "driver_button.hpp"
@@ -19,6 +24,7 @@
 extern "C" {
 #endif
 
+extern coefficients_t coef; // Структура коэффициентов
 
 // Макросы для светодиодов (активный высокий уровень - светодиод включается при 1)
 #define LED_OFF()    (GPIOC->BSRR = GPIO_BSRR_BS13)    // PC13 ON

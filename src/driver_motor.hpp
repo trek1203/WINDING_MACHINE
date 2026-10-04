@@ -1,17 +1,25 @@
 #pragma once
 #include "main.hpp"
 
-void vMotorsTestTask(void *pvParameters);
+extern TaskHandle_t vMotorsManuTaskHandle;
 
+void vMotorsManuTask(void *pvParameters);
+
+
+// Линейная ось
 void motor_x_pwm_set(uint32_t hz);
 void motor_x_pwm_stop();
 void motor_x_dir_right();
 void motor_x_dir_left();
+uint32_t motor_x_pwm_set_from_to(uint32_t hz_from, uint32_t hz_to, const coefficients_t &coef);
 
+// Шпиндель
 void motor_sp_pwm_set(uint32_t hz);
 void motor_sp_pwm_stop();
 void motor_sp_dir_clockwise();
 void motor_sp_dir_anticlockwise();
+uint32_t motor_sp_pwm_set_from_to(uint32_t hz_from, uint32_t hz_to, const coefficients_t &coef);
+
 
 void motors_enable();
 void motors_disable();

@@ -1,0 +1,5 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/core_log.cpp:44:13:void log_start_dma_unsafe()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/core_log.cpp:76:25:)::<lambda(const char*, int)>	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/core_log.cpp:14:6:void init_LOG()	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/core_log.cpp:65:6:)	236	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/core_log.cpp:106:17:void DMA2_Stream7_IRQHandler()	8	static

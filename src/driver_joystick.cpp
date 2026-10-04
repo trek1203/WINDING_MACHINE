@@ -90,12 +90,80 @@ JoystikDir read_joystick_x_dir(){
     return JOY_CENTER;
 }
 
-JoystikDir read_joystick_y_dir(){
-    uint16_t DEAD_ZONE = 250;
-    uint16_t CENTER = 2048;
-    uint16_t y_val = joystick_adc_buf[1];
+JoystikDir read_joystick_sp_dir(){
+    const uint16_t DEAD_ZONE = 250;
+    const uint16_t CENTER = 2048;
+    uint16_t sp_val = joystick_adc_buf[1];
 
-    if((CENTER - DEAD_ZONE) > y_val) return JOY_UP;
-    if((CENTER + DEAD_ZONE) < y_val) return JOY_DOWN;
+    if((CENTER - DEAD_ZONE) > sp_val) return JOY_UP;
+    if((CENTER + DEAD_ZONE) < sp_val) return JOY_DOWN;
     return JOY_CENTER;
+}
+
+uint16_t joystick_read_x(){
+    return joystick_adc_buf[1];
+}
+
+uint16_t joystick_read_sp(){
+    return joystick_adc_buf[0];
+}
+
+uint32_t joystick_read_hz_x(const coefficients_t &cfg){
+    uint32_t x_adc = joystick_read_x();
+    const uint16_t DEAD_ZONE = 250;
+    const uint16_t CENTER = 2048;
+    const uint32_t MAX_DEFLECTION = CENTER - DEAD_ZONE;
+
+    uint32_t delta_hz = cfg.motor_x_freq_manu_max - cfg.motor_x_freq_manu_min;
+    uint32_t current_deflection = 0;
+
+    if(x_adc > (CENTER + DEAD_ZONE)){ // Джойстик отколен вправо
+        current_deflection = x_adc - (CENTER + DEAD_ZONE);
+    }
+    else if (x_adc < (CENTER - DEAD_ZONE)){
+        current_deflection = (CENTER - DEAD_ZONE) - x_adc;
+    }
+    else return 0;
+
+    if(current_deflection > MAX_DEFLECTION){
+        current_deflection = MAX_DEFLECTION;
+    }
+
+    // Формула линейной интерполяции на целых числах:
+    // Hz = MinHz + (CurrentDeflection * (MaxHz - MinHz)) / MaxDeflection
+    // Сначала строго умножаем, затем делим, чтобы не потерять точность из-за округления!
+    uint32_t calculated_hz = cfg.motor_x_freq_manu_min + 
+        ((current_deflection * delta_hz) / MAX_DEFLECTION);
+
+    return calculated_hz;
+}
+
+uint32_t joystick_read_hz_sp(const coefficients_t &cfg){
+    uint32_t sp_adc = joystick_read_sp();
+    const uint16_t DEAD_ZONE = 250;
+    const uint16_t CENTER = 2048;
+    const uint32_t MAX_DEFLECTION = CENTER - DEAD_ZONE;
+
+    uint32_t delta_hz = cfg.motor_sp_freq_manu_max - cfg.motor_sp_freq_manu_min;
+    uint32_t current_deflection = 0;
+
+    if(sp_adc > (CENTER + DEAD_ZONE)){ // Джойстик отколен вправо
+        current_deflection = sp_adc - (CENTER + DEAD_ZONE);
+    }
+    else if (sp_adc < (CENTER - DEAD_ZONE)){
+        current_deflection = (CENTER - DEAD_ZONE) - sp_adc;
+    }
+    else return 0;
+
+    if(current_deflection > MAX_DEFLECTION){
+        current_deflection = MAX_DEFLECTION;
+    }
+
+    // Формула линейной интерполяции на целых числах:
+    // Hz = MinHz + (CurrentDeflection * (MaxHz - MinHz)) / MaxDeflection
+    // Сначала строго умножаем, затем делим, чтобы не потерять точность из-за округления!
+    uint32_t calculated_hz = cfg.motor_sp_freq_manu_min + 
+        ((current_deflection * delta_hz) / MAX_DEFLECTION);
+
+    return calculated_hz;
 }

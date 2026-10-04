@@ -2,4 +2,8 @@
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:26:10:void EXTI9_5_IRQHandler()	24	static
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:37:6:void vInputTask(void*)	24	static
 /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:83:12:JoystikDir read_joystick_x_dir()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:93:12:JoystikDir read_joystick_y_dir()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:93:12:JoystikDir read_joystick_sp_dir()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:103:10:uint16_t joystick_read_x()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:107:10:uint16_t joystick_read_sp()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:111:10:uint32_t joystick_read_hz_x(const coefficients_t&)	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_joystick.cpp:141:10:uint32_t joystick_read_hz_sp(const coefficients_t&)	8	static

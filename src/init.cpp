@@ -39,6 +39,9 @@ static void init_RCC() // 100 MHz
         RCC->APB1ENR |= RCC_APB1ENR_TIM2EN; // Timer 2
         RCC->APB1ENR |= RCC_APB1ENR_TIM3EN; // Timer 3
 
+        // --- USART --- //
+        RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
+
 }
 
 static void init_LED() // PC13 LED
@@ -186,11 +189,12 @@ static void init_motor()
     GPIOA->BSRR |= GPIO_BSRR_BS12;
 }
 
-
 void INIT(void){
     init_RCC();
+    init_LOG();
     init_LED();
     init_joystick();
     init_SPI();
     init_motor();
+    LOG_I("INIT", "Initialization complete");
 }

@@ -3,6 +3,7 @@ add_library(app OBJECT)
 target_sources(app PRIVATE 
     main.cpp
     init.cpp
+    core_log.cpp
     driver_protocols.cpp
     driver_st7789.cpp
     driver_int.cpp
