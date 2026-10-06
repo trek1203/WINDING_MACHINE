@@ -167,3 +167,53 @@ uint32_t joystick_read_hz_sp(const coefficients_t &cfg){
 
     return calculated_hz;
 }
+
+void init_joystick()
+{
+    //ADC: PA0 PA1
+    GPIOA->MODER |= (0b11U << GPIO_MODER_MODE0_Pos) | (0b11U << GPIO_MODER_MODE1_Pos); // Analog mode
+    // ADC: Clock
+    RCC->APB2ENR |= RCC_APB2ENR_ADC1EN; 
+    // --- DMA --- //
+    DMA2_Stream0->CR &= ~DMA_SxCR_EN;
+    while(DMA2_Stream0->CR & DMA_SxCR_EN);
+
+    DMA2_Stream0->NDTR = 2; // X and Y 
+    DMA2_Stream0->PAR = reinterpret_cast<uint32_t>(&(ADC1->DR));
+    DMA2_Stream0->M0AR = (uint32_t)joystick_adc_buf;
+
+    DMA2_Stream0->CR = 0;
+    DMA2_Stream0->CR |= 0b000U << DMA_SxCR_CHSEL_Pos; // Channel 0;
+    DMA2_Stream0->CR |= 0b01U << DMA_SxCR_MSIZE_Pos; // 16 bit
+    DMA2_Stream0->CR |= 0b01U << DMA_SxCR_PSIZE_Pos; // 16 bit
+    DMA2_Stream0->CR |= DMA_SxCR_MINC; // Increment
+    DMA2_Stream0->CR |= DMA_SxCR_CIRC; // Circular mode
+    DMA2_Stream0->CR |= DMA_SxCR_EN; // Enable
+
+    // --- ADC --- //
+    ADC->CCR |= 0b01U << ADC_CCR_ADCPRE_Pos; // Clock prescaler 4
+    ADC1->SQR1 |= 0b0001U << ADC_SQR1_L_Pos; // 2 conversions
+    ADC1->SQR3 |= 0U << ADC_SQR3_SQ1_Pos; // Sequence
+    ADC1->SQR3 |= 1U << ADC_SQR3_SQ2_Pos;
+    ADC1->SMPR2 |= (0b110U << ADC_SMPR2_SMP1_Pos) | (0b110U << ADC_SMPR2_SMP0_Pos); //144 cycles
+    ADC1->CR1 |= ADC_CR1_SCAN; // Scan mode
+    ADC1->CR2 |= ADC_CR2_DMA; // DMA enable
+    ADC1->CR2 |= ADC_CR2_DDS;
+    ADC1->CR2 |= ADC_CR2_CONT; // Continuous conversion mode
+    ADC1->CR2 |= ADC_CR2_ADON; // ADC enable
+    ADC1->CR2 |= ADC_CR2_SWSTART; // Start conversion
+
+    // --- Buttons --- // 
+    // PA2 PA6
+    // GPIO
+    GPIOA->PUPDR |= (0b01U << GPIO_PUPDR_PUPD6_Pos) | (0b01U << GPIO_PUPDR_PUPD2_Pos); // Pull-up
+    // EXTI
+    SYSCFG->EXTICR[0] &= ~(0xFU << (2 * 4)); 
+    SYSCFG->EXTICR[1] &= ~(0xFU << ((6 - 4) * 4));
+    EXTI->FTSR |= (EXTI_FTSR_TR6 | EXTI_FTSR_TR2); // Falling trigger
+    EXTI->IMR |= (EXTI_IMR_MR6 | EXTI_IMR_MR2); // Interrupt enable;
+    NVIC_SetPriority (EXTI2_IRQn, 6);
+    NVIC_SetPriority (EXTI9_5_IRQn, 6);
+    NVIC_EnableIRQ(EXTI2_IRQn);
+    NVIC_EnableIRQ(EXTI9_5_IRQn);
+}

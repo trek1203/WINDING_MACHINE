@@ -16,12 +16,6 @@ typedef struct
     uint32_t motor_sp_acceleration_rate = 200; // Коэф разгона шпинделя --//--
 } coefficients_t;
 
-typedef struct 
-{
-    float x_pos;
-    float sp_pos;
-} coordinates_t;
-
 enum ScreenState {
     SCR_UNKNOWN = 0,
     SCR_MAIN_MENU,

@@ -38,6 +38,8 @@ static void init_RCC() // 100 MHz
         // --- TIMERS --- //
         RCC->APB1ENR |= RCC_APB1ENR_TIM2EN; // Timer 2
         RCC->APB1ENR |= RCC_APB1ENR_TIM3EN; // Timer 3
+        RCC->APB1ENR |= RCC_APB1ENR_TIM4EN; // Timer 4
+        RCC->APB1ENR |= RCC_APB1ENR_TIM5EN; // Timer 5
 
         // --- USART --- //
         RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
@@ -95,100 +97,6 @@ static void init_SPI()
     NVIC_EnableIRQ(DMA2_Stream5_IRQn);
 }
 
-static void init_joystick()
-{
-    //ADC: PA0 PA1
-    GPIOA->MODER |= (0b11U << GPIO_MODER_MODE0_Pos) | (0b11U << GPIO_MODER_MODE1_Pos); // Analog mode
-    // ADC: Clock
-    RCC->APB2ENR |= RCC_APB2ENR_ADC1EN; 
-    // --- DMA --- //
-    DMA2_Stream0->CR &= ~DMA_SxCR_EN;
-    while(DMA2_Stream0->CR & DMA_SxCR_EN);
-
-    DMA2_Stream0->NDTR = 2; // X and Y 
-    DMA2_Stream0->PAR = reinterpret_cast<uint32_t>(&(ADC1->DR));
-    DMA2_Stream0->M0AR = (uint32_t)joystick_adc_buf;
-
-    DMA2_Stream0->CR = 0;
-    DMA2_Stream0->CR |= 0b000U << DMA_SxCR_CHSEL_Pos; // Channel 0;
-    DMA2_Stream0->CR |= 0b01U << DMA_SxCR_MSIZE_Pos; // 16 bit
-    DMA2_Stream0->CR |= 0b01U << DMA_SxCR_PSIZE_Pos; // 16 bit
-    DMA2_Stream0->CR |= DMA_SxCR_MINC; // Increment
-    DMA2_Stream0->CR |= DMA_SxCR_CIRC; // Circular mode
-    DMA2_Stream0->CR |= DMA_SxCR_EN; // Enable
-
-    // --- ADC --- //
-    ADC->CCR |= 0b01U << ADC_CCR_ADCPRE_Pos; // Clock prescaler 4
-    ADC1->SQR1 |= 0b0001U << ADC_SQR1_L_Pos; // 2 conversions
-    ADC1->SQR3 |= 0U << ADC_SQR3_SQ1_Pos; // Sequence
-    ADC1->SQR3 |= 1U << ADC_SQR3_SQ2_Pos;
-    ADC1->SMPR2 |= (0b110U << ADC_SMPR2_SMP1_Pos) | (0b110U << ADC_SMPR2_SMP0_Pos); //144 cycles
-    ADC1->CR1 |= ADC_CR1_SCAN; // Scan mode
-    ADC1->CR2 |= ADC_CR2_DMA; // DMA enable
-    ADC1->CR2 |= ADC_CR2_DDS;
-    ADC1->CR2 |= ADC_CR2_CONT; // Continuous conversion mode
-    ADC1->CR2 |= ADC_CR2_ADON; // ADC enable
-    ADC1->CR2 |= ADC_CR2_SWSTART; // Start conversion
-
-    // --- Buttons --- // 
-    // PA2 PA6
-    // GPIO
-    GPIOA->PUPDR |= (0b01U << GPIO_PUPDR_PUPD6_Pos) | (0b01U << GPIO_PUPDR_PUPD2_Pos); // Pull-up
-    // EXTI
-    SYSCFG->EXTICR[0] &= ~(0xFU << (2 * 4)); 
-    SYSCFG->EXTICR[1] &= ~(0xFU << ((6 - 4) * 4));
-    EXTI->FTSR |= (EXTI_FTSR_TR6 | EXTI_FTSR_TR2); // Falling trigger
-    EXTI->IMR |= (EXTI_IMR_MR6 | EXTI_IMR_MR2); // Interrupt enable;
-    NVIC_SetPriority (EXTI2_IRQn, 6);
-    NVIC_SetPriority (EXTI9_5_IRQn, 6);
-    NVIC_EnableIRQ(EXTI2_IRQn);
-    NVIC_EnableIRQ(EXTI9_5_IRQn);
-}
-
-static void init_motor()
-{
-    GPIOB->MODER |= (0b10U << GPIO_MODER_MODE4_Pos) | (0b10U << GPIO_MODER_MODE3_Pos); // PB3 && PB4 == Alternate func
-    GPIOB->AFR[0] &= ~((0xFU << GPIO_AFRL_AFSEL3_Pos) | (0xFU << GPIO_AFRL_AFSEL4_Pos));
-    GPIOB->AFR[0] |= (0b0001U << GPIO_AFRL_AFSEL3_Pos);
-    GPIOB->AFR[0] |= (0b0010U << GPIO_AFRL_AFSEL4_Pos);
-    GPIOB->OSPEEDR &= ~(GPIO_OSPEEDR_OSPEED3_Msk | GPIO_OSPEEDR_OSPEED4_Msk); // Очистка
-    GPIOB->OSPEEDR |= (0b11U << GPIO_OSPEEDR_OSPEED3_Pos) | (0b11U << GPIO_OSPEEDR_OSPEED4_Pos);
-
-    // PB3 X
-    TIM2->PSC = 10 - 1; // 10 MHz
-    TIM2->ARR = 1000 - 1; // Задает частоту
-    TIM2->CCR2 = 500 - 1; // Заполнение
-
-    TIM2->CCMR1 &= ~TIM_CCMR1_CC2S_Msk; // Канал 2 выход
-    TIM2->CCMR1 |= (0b110U << TIM_CCMR1_OC2M_Pos); // PWM mode 1
-    TIM2->CCMR1 |= TIM_CCMR1_OC2PE; // Preload
-    TIM2->CR1 |= TIM_CR1_ARPE; // Буферизация
-    
-    // PB4 SP
-    TIM3->PSC = 10 - 1; // 10 MHz
-    TIM3->ARR = 1000 - 1; // Задает частоту
-    TIM3->CCR1 = 500 - 1; // Заполнение
-
-    TIM3->CCMR1 &= ~TIM_CCMR1_CC1S_Msk; // Канал 2 выход
-    TIM3->CCMR1 |= (0b110U << TIM_CCMR1_OC1M_Pos); // PWM mode 1
-    TIM3->CCMR1 |= TIM_CCMR1_OC1PE; // Preload
-    TIM3->CR1 |= TIM_CR1_ARPE; // Буферизация
-
-    // PA15 X DIR
-    GPIOA->MODER &= ~(0b11U << GPIO_MODER_MODER15_Pos);
-    GPIOA->MODER |= (0b01U << GPIO_MODER_MODER15_Pos); // Output
-    GPIOA->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED15_Pos); // Fast speed
-    GPIOA->BSRR |= GPIO_BSRR_BR15;
-    // PB5 SP DIR
-    GPIOB->MODER |= (0b01U << GPIO_MODER_MODER5_Pos); // Output
-    GPIOB->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED5_Pos); // Fast speed
-    GPIOB->BSRR |= GPIO_BSRR_BR5;
-    // PA12 EN
-    GPIOA->MODER |= (0b01U << GPIO_MODER_MODER12_Pos); // Output
-    GPIOA->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED12_Pos); // Fast speed
-    GPIOA->BSRR |= GPIO_BSRR_BS12;
-}
-
 void INIT(void){
     init_RCC();
     init_LOG();
@@ -196,5 +104,6 @@ void INIT(void){
     init_joystick();
     init_SPI();
     init_motor();
+    init_switch();
     LOG_I("INIT", "Initialization complete");
 }

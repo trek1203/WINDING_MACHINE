@@ -1,7 +1,21 @@
 #include "driver_display.hpp"
 
-static float manual_x_pos = 1234.56f;
-static float manual_sp_pos = 7890.12f;
+lv_timer_t *coord_update_timer_handle = nullptr;
+static lv_obj_t *label_x_val = nullptr;
+static lv_obj_t *label_sp_val = nullptr;
+
+void coord_update_timer(lv_timer_t *timer){
+    (void)timer;
+
+    int32_t frac_part = coord_get_sp_tens();
+    frac_part %= 10;
+    if(frac_part < 0) frac_part = -frac_part;
+
+    lv_label_set_text_fmt(label_x_val, "%ld", coord_get_x());
+    lv_label_set_text_fmt(label_sp_val, "%ld.%ld", coord_get_sp_full(), frac_part);
+}
+
+
 
 void display_manu_ui(){
     lv_obj_set_scrollbar_mode(active_screen_container, LV_SCROLLBAR_MODE_OFF);
@@ -19,6 +33,24 @@ void display_manu_ui(){
     lv_obj_set_style_border_width(flex_coordinates, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_gap(flex_coordinates, 0, LV_PART_MAIN);
 
+     // Блок оси SP
+    lv_obj_t *box_sp = lv_obj_create(flex_coordinates);
+    lv_obj_set_size(box_sp, 100, 35);
+    lv_obj_set_style_border_width(box_sp, 1, LV_PART_MAIN);
+    lv_obj_set_style_border_color(box_sp, lv_palette_main(LV_PALETTE_GREY), LV_PART_MAIN);
+    lv_obj_set_style_pad_all(box_sp, 2, LV_PART_MAIN);
+
+    lv_obj_set_flex_flow(box_sp, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(box_sp, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+    lv_obj_t *label_sp_title = lv_label_create(box_sp);
+    lv_label_set_text(label_sp_title, "SP: ");
+    lv_obj_set_style_text_color(label_sp_title, lv_palette_main(LV_PALETTE_ORANGE), LV_PART_MAIN);
+
+    label_sp_val = lv_label_create(box_sp);
+
+    lv_label_set_text_fmt(label_sp_val, "%ld", coord_get_sp_full());
+
     // Блок оси Х
     lv_obj_t *box_x = lv_obj_create(flex_coordinates);
     lv_obj_set_size(box_x, 100, 35);
@@ -33,34 +65,16 @@ void display_manu_ui(){
     lv_label_set_text(label_x_title, "X: ");
     lv_obj_set_style_text_color(label_x_title, lv_palette_main(LV_PALETTE_BLUE), LV_PART_MAIN);
 
-    lv_obj_t *label_x_val = lv_label_create(box_x);
+    label_x_val = lv_label_create(box_x);
+ 
+    lv_label_set_text_fmt(label_x_val, "%ld", coord_get_x());
 
-    // Вывод дробного числа
-    int32_t int_part = (int32_t)manual_x_pos; // Получим 9999
-    int32_t frac_part = (int32_t)((manual_x_pos - (float)int_part) * 100.0f); 
-    lv_label_set_text_fmt(label_x_val, "%ld.%02ld", (long int)int_part, (long int)frac_part);
+    if(coord_update_timer_handle == nullptr){
+        coord_update_timer_handle = lv_timer_create(coord_update_timer, 100, NULL);
+        lv_timer_enable(coord_update_timer_handle);
+    }
 
-    // Блок оси SP
-    lv_obj_t *box_sp = lv_obj_create(flex_coordinates);
-    lv_obj_set_size(box_sp, 100, 35);
-    lv_obj_set_style_border_width(box_sp, 1, LV_PART_MAIN);
-    lv_obj_set_style_border_color(box_sp, lv_palette_main(LV_PALETTE_GREY), LV_PART_MAIN);
-    lv_obj_set_style_pad_all(box_sp, 2, LV_PART_MAIN);
-
-    lv_obj_set_flex_flow(box_sp, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(box_sp, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-    lv_obj_t *label_sp_title = lv_label_create(box_sp);
-    lv_label_set_text(label_sp_title, "SP: ");
-    lv_obj_set_style_text_color(label_sp_title, lv_palette_main(LV_PALETTE_ORANGE), LV_PART_MAIN);
-
-    lv_obj_t *label_sp_val = lv_label_create(box_sp);
-
-    // Вывод дробного числа
-    int_part = (int32_t)manual_sp_pos; // Получим 9999
-    frac_part = (int32_t)((manual_sp_pos - (float)int_part) * 100.0f); 
-    lv_label_set_text_fmt(label_sp_val, "%ld.%02ld", (long int)int_part, (long int)frac_part);
-
+    // Включение задачи ручного управления моторами
     if (vMotorsManuTaskHandle == nullptr) {
         xTaskCreate(vMotorsManuTask, "ManuTask", 256, NULL, tskIDLE_PRIORITY + 3, &vMotorsManuTaskHandle);
     }

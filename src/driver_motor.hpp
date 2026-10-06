@@ -2,6 +2,8 @@
 #include "main.hpp"
 
 extern TaskHandle_t vMotorsManuTaskHandle;
+extern volatile int32_t sp_full_turns;
+extern volatile int32_t sp_tens;
 
 void vMotorsManuTask(void *pvParameters);
 
@@ -24,8 +26,11 @@ uint32_t motor_sp_pwm_set_from_to(uint32_t hz_from, uint32_t hz_to, const coeffi
 void motors_enable();
 void motors_disable();
 
+void init_motor();
 
+[[maybe_unused]] void vCoordTestTask(void *pvParameters);
 
-
-
-
+int32_t coord_get_sp_full();
+int32_t coord_get_sp_tens();
+int32_t coord_get_x();
+void coord_reset_to_zero_x();

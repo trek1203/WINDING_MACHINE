@@ -1,5 +1,7 @@
 #include "driver_display.hpp"
 
+extern lv_timer_t *coord_update_timer_handle;
+
 static constexpr uint32_t LV_BUF_SIZE = 284 * 10;
 static uint16_t lv_draw_buf[LV_BUF_SIZE];
 [[maybe_unused]] static uint16_t dma_line_buf[284];
@@ -208,6 +210,10 @@ void disp_switch_screen(ScreenState new_state) {
                 vTaskDelete(vMotorsManuTaskHandle); // Удаляем задачу ручного управления моторами
                 vMotorsManuTaskHandle = nullptr;
             } 
+            if(coord_update_timer_handle != nullptr){
+                lv_timer_delete(coord_update_timer_handle);
+                coord_update_timer_handle = nullptr;
+            }
         } 
         display_main_ui();
     }

@@ -22,3 +22,5 @@ uint16_t joystick_read_x();
 uint16_t joystick_read_sp();
 uint32_t joystick_read_hz_x(const coefficients_t &coef);
 uint32_t joystick_read_hz_sp(const coefficients_t &coef);
+
+void init_joystick();

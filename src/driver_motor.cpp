@@ -2,6 +2,9 @@
 
 TaskHandle_t vMotorsManuTaskHandle = nullptr;
 
+volatile int32_t coord_sp_full_turns = 0;
+volatile int32_t coord_sp_tens = 0;
+
 void vMotorsManuTask(void *pvParameters)
 {
     (void)pvParameters;
@@ -132,11 +135,13 @@ inline void motor_x_pwm_stop()
 void motor_x_dir_right()
 {
     GPIOA->BSRR |= GPIO_BSRR_BS15;
+    TIM5->CR1 &= ~TIM_CR1_DIR; // Счёт в минус при движении вправо
 }
 
 void motor_x_dir_left()
 {
     GPIOA->BSRR |= GPIO_BSRR_BR15;
+    TIM5->CR1 |= TIM_CR1_DIR; // Счёт в плюс при движении влево
 }
 
 void motor_sp_pwm_stop()
@@ -245,3 +250,117 @@ uint32_t motor_sp_pwm_set_from_to(uint32_t hz_from, uint32_t hz_to, const coeffi
     return hz_to;
 }
 
+void init_motor()
+{
+    GPIOB->MODER |= (0b10U << GPIO_MODER_MODE4_Pos) | (0b10U << GPIO_MODER_MODE3_Pos); // PB3 && PB4 == Alternate func
+    GPIOB->AFR[0] &= ~((0xFU << GPIO_AFRL_AFSEL3_Pos) | (0xFU << GPIO_AFRL_AFSEL4_Pos));
+    GPIOB->AFR[0] |= (0b0001U << GPIO_AFRL_AFSEL3_Pos);
+    GPIOB->AFR[0] |= (0b0010U << GPIO_AFRL_AFSEL4_Pos);
+    GPIOB->OSPEEDR &= ~(GPIO_OSPEEDR_OSPEED3_Msk | GPIO_OSPEEDR_OSPEED4_Msk); // Очистка
+    GPIOB->OSPEEDR |= (0b11U << GPIO_OSPEEDR_OSPEED3_Pos) | (0b11U << GPIO_OSPEEDR_OSPEED4_Pos);
+
+    // PB3 X
+    TIM2->PSC = 10 - 1; // 10 MHz
+    TIM2->ARR = 1000 - 1; // Задает частоту
+    TIM2->CCR2 = 500 - 1; // Заполнение
+
+    TIM2->CCMR1 &= ~TIM_CCMR1_CC2S_Msk; // Канал 2 выход
+    TIM2->CCMR1 |= (0b110U << TIM_CCMR1_OC2M_Pos); // PWM mode 1
+    TIM2->CCMR1 |= TIM_CCMR1_OC2PE; // Preload
+    TIM2->CR1 |= TIM_CR1_ARPE; // Буферизация
+    
+    // PB4 SP
+    TIM3->PSC = 10 - 1; // 10 MHz
+    TIM3->ARR = 1000 - 1; // Задает частоту
+    TIM3->CCR1 = 500 - 1; // Заполнение
+
+    TIM3->CCMR1 &= ~TIM_CCMR1_CC1S_Msk; // Канал 2 выход
+    TIM3->CCMR1 |= (0b110U << TIM_CCMR1_OC1M_Pos); // PWM mode 1
+    TIM3->CCMR1 |= TIM_CCMR1_OC1PE; // Preload
+    TIM3->CR1 |= TIM_CR1_ARPE; // Буферизация
+
+    // PA15 X DIR
+    GPIOA->MODER &= ~(0b11U << GPIO_MODER_MODER15_Pos);
+    GPIOA->MODER |= (0b01U << GPIO_MODER_MODER15_Pos); // Output
+    GPIOA->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED15_Pos); // Fast speed
+    GPIOA->BSRR |= GPIO_BSRR_BR15;
+    // PB5 SP DIR
+    GPIOB->MODER |= (0b01U << GPIO_MODER_MODER5_Pos); // Output
+    GPIOB->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED5_Pos); // Fast speed
+    GPIOB->BSRR |= GPIO_BSRR_BR5;
+    // PA12 EN
+    GPIOA->MODER |= (0b01U << GPIO_MODER_MODER12_Pos); // Output
+    GPIOA->OSPEEDR |= (0b10U << GPIO_OSPEEDR_OSPEED12_Pos); // Fast speed
+    GPIOA->BSRR |= GPIO_BSRR_BS12;
+
+    // Таймера считающие координаты
+    TIM2->CR2 |= (0b010U << TIM_CR2_MMS_Pos); // Update 
+    TIM3->CR2 |= (0b010U << TIM_CR2_MMS_Pos);
+
+    TIM4->SMCR &= ~(TIM_SMCR_TS | TIM_SMCR_SMS);
+    TIM5->SMCR &= ~(TIM_SMCR_TS | TIM_SMCR_SMS);
+
+    TIM4->SMCR |= (0b010U << TIM_SMCR_TS_Pos); // ITR2 от TIM3 SP
+    TIM5->SMCR &= ~(0b111U << TIM_SMCR_TS_Pos); // ITR0 от TIM2 X
+
+    TIM4->SMCR |= (0b111U << TIM_SMCR_SMS_Pos); // External clock
+    TIM5->SMCR |= (0b111U << TIM_SMCR_SMS_Pos);
+
+    TIM4->CNT = 0; // 12800 шагов означает полный оборот шпинделя
+    TIM5->CNT = 0; // Содержит количество шагов оси Х
+
+    TIM4->ARR = (12800 / 2) / 10 - 1; // Число шагов для одной десятой оборота шпинделя
+    TIM5->ARR = 0xFFFFFFFFU;
+
+    TIM4->SR &= ~TIM_SR_UIF;
+    TIM4->DIER |= TIM_DIER_UIE; // Update interrupt enable
+
+    TIM4->CR1 |= TIM_CR1_CEN;
+    TIM5->CR1 |= TIM_CR1_CEN;
+
+    NVIC_SetPriority(TIM4_IRQn, 5); // Вкл прерывание по обновлению таймера
+    NVIC_EnableIRQ(TIM4_IRQn);
+}
+
+extern "C"{
+    void TIM4_IRQHandler(){
+        if(TIM4->SR & TIM_SR_UIF)
+        {
+            TIM4->SR &= ~TIM_SR_UIF;
+            if(GPIOB->ODR & GPIO_ODR_OD5){
+                coord_sp_tens--;
+            } else {
+                coord_sp_tens++;
+            }
+        }
+    }
+}
+
+[[maybe_unused]] void vCoordTestTask(void *pvParameters){
+    (void)pvParameters;
+    LOG_I("Coord", "Task started");
+    while(1)
+    {
+        LOG_I("Coord", "X: %i", coord_get_x());
+        LOG_I("Coord", "SP: %i", coord_get_sp_tens());
+        LOG_I("Coord", "SP_full: %i", coord_get_sp_full());
+
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+int32_t coord_get_x(){
+    return (int32_t)TIM5->CNT;
+}
+
+void coord_reset_to_zero_x(){
+    TIM5->CNT = 0;
+}
+
+int32_t coord_get_sp_tens(){
+    return coord_sp_tens;
+}
+
+int32_t coord_get_sp_full(){
+    return coord_sp_tens / 10;
+}

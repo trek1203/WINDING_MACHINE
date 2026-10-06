@@ -15,10 +15,10 @@
 #include "driver_protocols.hpp"
 #include "driver_st7789.hpp"
 #include "driver_int.hpp"
-#include "driver_button.hpp"
 #include "driver_display.hpp"
 #include "driver_joystick.hpp"
 #include "driver_motor.hpp"
+#include "driver_switch.hpp"
 
 #ifdef __cplusplus
 extern "C" {

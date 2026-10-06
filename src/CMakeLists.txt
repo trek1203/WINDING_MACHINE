@@ -7,7 +7,6 @@ target_sources(app PRIVATE
     driver_protocols.cpp
     driver_st7789.cpp
     driver_int.cpp
-    driver_button.cpp
     driver_display.cpp
     driver_display_main_ui.cpp
     driver_display_home_ui.cpp
@@ -15,6 +14,7 @@ target_sources(app PRIVATE
     driver_display_manu_ui.cpp
     driver_joystick.cpp
     driver_motor.cpp
+    driver_switch.cpp
     ${LVGL_SOURCES}
 )
 
