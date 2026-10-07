@@ -1,12 +1,16 @@
 #pragma once
 #include "main.hpp"
 
-extern TaskHandle_t vMotorsManuTaskHandle;
+extern TaskHandle_t xMotorsManuTaskHandle;
+extern TaskHandle_t xZeroSearchTaskHandle;;
+
 extern volatile int32_t sp_full_turns;
 extern volatile int32_t sp_tens;
 
-void vMotorsManuTask(void *pvParameters);
+extern bool home_is_found; // true -- точка нуля найдена
 
+void vMotorsManuTask(void *pvParameters);
+void vZeroSearchTask(void *pvParameters);
 
 // Линейная ось
 void motor_x_pwm_set(uint32_t hz);

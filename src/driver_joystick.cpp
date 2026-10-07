@@ -83,7 +83,7 @@ void vInputTask(void *pvParameters)
 JoystikDir read_joystick_x_dir(){
     uint16_t DEAD_ZONE = 250;
     uint16_t CENTER = 2048;
-    uint16_t x_val = joystick_adc_buf[0];
+    uint16_t x_val = joystick_read_x();
 
     if((CENTER - DEAD_ZONE) > x_val) return JOY_RIGHT;
     if((CENTER + DEAD_ZONE) < x_val) return JOY_LEFT;
@@ -93,7 +93,7 @@ JoystikDir read_joystick_x_dir(){
 JoystikDir read_joystick_sp_dir(){
     const uint16_t DEAD_ZONE = 250;
     const uint16_t CENTER = 2048;
-    uint16_t sp_val = joystick_adc_buf[1];
+    uint16_t sp_val = joystick_read_sp();
 
     if((CENTER - DEAD_ZONE) > sp_val) return JOY_UP;
     if((CENTER + DEAD_ZONE) < sp_val) return JOY_DOWN;

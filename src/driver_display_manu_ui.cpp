@@ -75,7 +75,7 @@ void display_manu_ui(){
     }
 
     // Включение задачи ручного управления моторами
-    if (vMotorsManuTaskHandle == nullptr) {
-        xTaskCreate(vMotorsManuTask, "ManuTask", 256, NULL, tskIDLE_PRIORITY + 3, &vMotorsManuTaskHandle);
+    if (xMotorsManuTaskHandle == nullptr) {
+        xTaskCreate(vMotorsManuTask, "ManuTask", 256, NULL, tskIDLE_PRIORITY + 3, &xMotorsManuTaskHandle);
     }
 }

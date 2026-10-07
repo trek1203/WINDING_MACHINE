@@ -7,6 +7,11 @@ extern lv_group_t *widget_group;
 extern lv_obj_t *active_screen_container;
 extern ScreenState active_screen; // Экран который активен в данный момент
 
+extern uint32_t EVENT_HOME_SHOW_SPINNER;
+extern uint32_t EVENT_HOME_HIDE_SPINNER;
+extern uint32_t EVENT_HOME_STATE_HOME;
+
+
 
 
 void disp_init();

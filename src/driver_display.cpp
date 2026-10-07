@@ -166,19 +166,19 @@ void vDisplayTask(void *pvParameters) {
 
         if(x_dir == JOY_LEFT){
             data->state = LV_INDEV_STATE_PRESSED;
-            data->key = LV_KEY_LEFT;
+            data->key = LV_KEY_NEXT;
         }
         else if(x_dir == JOY_RIGHT){
             data->state = LV_INDEV_STATE_PRESSED;
-            data->key = LV_KEY_RIGHT;
+            data->key = LV_KEY_PREV;
         }
         else if(y_dir == JOY_UP){
             data->state = LV_INDEV_STATE_PRESSED;
-            data->key = LV_KEY_PREV;
+            data->key = LV_KEY_LEFT;
         }
         else if(y_dir == JOY_DOWN){
             data->state = LV_INDEV_STATE_PRESSED;
-            data->key = LV_KEY_NEXT;
+            data->key = LV_KEY_RIGHT;
         }
         else {
             data->state = LV_INDEV_STATE_RELEASED;
@@ -204,17 +204,27 @@ void disp_switch_screen(ScreenState new_state) {
 
     // 4. Наполняем его виджетами в зависимости от состояния
     if (new_state == SCR_MAIN_MENU){
-        if(active_screen == SCR_MANU){
+        if(active_screen == SCR_MANU){ // Если мы в ручном режиме
             motors_disable();
-            if(vMotorsManuTaskHandle != nullptr){
-                vTaskDelete(vMotorsManuTaskHandle); // Удаляем задачу ручного управления моторами
-                vMotorsManuTaskHandle = nullptr;
+            if(xMotorsManuTaskHandle != nullptr){
+                vTaskDelete(xMotorsManuTaskHandle); // Удаляем задачу ручного управления моторами
+                xMotorsManuTaskHandle = nullptr;
             } 
             if(coord_update_timer_handle != nullptr){
                 lv_timer_delete(coord_update_timer_handle);
                 coord_update_timer_handle = nullptr;
             }
-        } 
+        }
+        
+        if(active_screen == SCR_HOME){ // Если мы в режиме поиска нуля
+            motor_x_pwm_stop();
+            motors_disable();
+            if(xZeroSearchTaskHandle != nullptr){
+                vTaskDelete(xZeroSearchTaskHandle);
+                xZeroSearchTaskHandle = nullptr;
+            }
+        }
+
         display_main_ui();
     }
     else if (new_state == SCR_HOME) display_home_ui();

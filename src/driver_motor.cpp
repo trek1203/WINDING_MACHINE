@@ -1,9 +1,11 @@
 #include "driver_motor.hpp"
 
-TaskHandle_t vMotorsManuTaskHandle = nullptr;
+TaskHandle_t xMotorsManuTaskHandle = nullptr;
+TaskHandle_t xZeroSearchTaskHandle = nullptr;
 
 volatile int32_t coord_sp_full_turns = 0;
 volatile int32_t coord_sp_tens = 0;
+bool home_is_found = false;
 
 void vMotorsManuTask(void *pvParameters)
 {
@@ -15,27 +17,32 @@ void vMotorsManuTask(void *pvParameters)
     uint16_t sp = 0;
     uint32_t current_hz_sp = 0;
     uint32_t current_hz_x = 0;
+    static bool current_dir_is_right = true;
 
     while(1)
     {        
     x = joystick_read_x();
-    if((CENTER - DEAD_ZONE) > x){ // Ехать вправо
+    if((CENTER - DEAD_ZONE) < x){ // Ехать вправо
 
-        if ((TIM2->CR1 & TIM_CR1_CEN) && (GPIOA->ODR & GPIO_ODR_ODR_15) == 0) { // Торможение если реверс
+        if ((TIM2->CR1 & TIM_CR1_CEN) && !current_dir_is_right) { // Торможение если реверс
                 current_hz_x = motor_x_pwm_set_from_to(current_hz_x, 0, coef);
+                motor_x_pwm_stop();
             }
 
         motor_x_dir_right();
+        current_dir_is_right = true;
         current_hz_x = motor_x_pwm_set_from_to(current_hz_x, joystick_read_hz_x(coef), coef);
 
     }
-    else if((CENTER + DEAD_ZONE) < x){ // Ехать влево
+    else if((CENTER + DEAD_ZONE) > x){ // Ехать влево
 
-        if ((TIM2->CR1 & TIM_CR1_CEN) && (GPIOA->ODR & GPIO_ODR_ODR_15) != 0) { // Торможение если реверс
+        if ((TIM2->CR1 & TIM_CR1_CEN) && current_dir_is_right) { // Торможение если реверс
                 current_hz_x = motor_x_pwm_set_from_to(current_hz_x, 0, coef);
+                motor_x_pwm_stop();
             }
 
         motor_x_dir_left();
+        current_dir_is_right = false;
         current_hz_x = motor_x_pwm_set_from_to(current_hz_x, joystick_read_hz_x(coef), coef);
 
 
@@ -126,19 +133,19 @@ void motor_sp_pwm_set(uint32_t hz)
     }
 }
 
-inline void motor_x_pwm_stop()
+void motor_x_pwm_stop()
 {
     TIM2->CR1 &= ~TIM_CR1_CEN;
     TIM2->CCER &= ~TIM_CCER_CC2E;
 }
 
-void motor_x_dir_right()
+void motor_x_dir_left()
 {
     GPIOA->BSRR |= GPIO_BSRR_BS15;
     TIM5->CR1 &= ~TIM_CR1_DIR; // Счёт в минус при движении вправо
 }
 
-void motor_x_dir_left()
+void motor_x_dir_right()
 {
     GPIOA->BSRR |= GPIO_BSRR_BR15;
     TIM5->CR1 |= TIM_CR1_DIR; // Счёт в плюс при движении влево
@@ -363,4 +370,44 @@ int32_t coord_get_sp_tens(){
 
 int32_t coord_get_sp_full(){
     return coord_sp_tens / 10;
+}
+
+void vZeroSearchTask(void *pvParameters)
+{
+    (void)pvParameters;
+
+    uint32_t ulNotifiedValue = 0;
+    uint32_t current_hz_x = 0;
+
+    lv_obj_send_event(active_screen_container, (lv_event_code_t)EVENT_HOME_SHOW_SPINNER, nullptr);
+
+    motors_enable();
+    motor_x_dir_right();
+    current_hz_x = motor_x_pwm_set_from_to(coef.motor_x_freq_home_min, coef.motor_x_freq_home_max, coef); // Начинаем движение вправо
+
+    while(1){
+        if(xTaskNotifyWait(0, ULONG_MAX, &ulNotifiedValue, pdMS_TO_TICKS(20000)) == pdTRUE){ // 20 секунд таймаут на выход в 0
+            if(ulNotifiedValue & SW_LIMIT_PRESSED){ // Если наехали на концевик
+                current_hz_x = motor_x_pwm_set_from_to(current_hz_x, 0, coef);
+                motor_x_dir_left();
+                current_hz_x = motor_x_pwm_set_from_to(current_hz_x, coef.motor_x_freq_limit_sw_exit, coef); // Запуск съезда с концевика
+            }
+            if(ulNotifiedValue & SW_LIMIT_RELEASED){ // Если съехали с концевика
+                current_hz_x = motor_x_pwm_set_from_to(current_hz_x, 0, coef);
+                home_is_found = true; // Обнуление координат
+                coord_reset_to_zero_x(); 
+                coord_sp_full_turns = 0;
+                coord_sp_tens = 0;                
+                goto EXIT;
+            }
+        } else { // Если таймаут вышел останавливаем моторы и уничтожаем задачу
+            EXIT:
+            motor_x_pwm_stop();
+            motors_disable();
+            xZeroSearchTaskHandle = nullptr;
+            lv_obj_send_event(active_screen_container, (lv_event_code_t)EVENT_HOME_HIDE_SPINNER, nullptr);
+            lv_obj_send_event(active_screen_container, (lv_event_code_t)EVENT_HOME_STATE_HOME, nullptr);
+            vTaskDelete(NULL);
+        }
+    }
 }

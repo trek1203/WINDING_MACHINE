@@ -1,7 +1,37 @@
 #include "driver_display.hpp"
 
-bool is_home_found = false;
 lv_obj_t *spinner = nullptr;
+uint32_t EVENT_HOME_SHOW_SPINNER;
+uint32_t EVENT_HOME_HIDE_SPINNER;
+uint32_t EVENT_HOME_STATE_HOME;
+
+lv_obj_t *label_icon = nullptr;
+lv_obj_t *label_home = nullptr;
+
+
+void home_event_cb(lv_event_t *event){
+    lv_event_code_t code = lv_event_get_code(event);
+    if(code == EVENT_HOME_SHOW_SPINNER){
+        lv_obj_remove_flag(spinner, LV_OBJ_FLAG_HIDDEN);
+    }
+    if(code == EVENT_HOME_HIDE_SPINNER){
+        lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
+    }
+    if(code == EVENT_HOME_STATE_HOME){
+        if(home_is_found){
+            lv_label_set_text(label_home, " FOUND");
+            lv_obj_set_style_text_color(label_home, lv_palette_main(LV_PALETTE_GREEN), 0);
+            lv_obj_set_style_text_color(label_icon, lv_palette_main(LV_PALETTE_GREEN), 0);
+        } else {
+            lv_label_set_text(label_home, " NOT FOUND");
+            lv_obj_set_style_text_color(label_home, lv_palette_main(LV_PALETTE_RED), 0);
+            lv_obj_set_style_text_color(label_icon, lv_palette_main(LV_PALETTE_RED), 0);
+        }
+    }
+
+}
+
+
 
 void display_home_ui(){
     // Состояние нуля
@@ -21,11 +51,11 @@ void display_home_ui(){
     lv_label_set_text(label_state, "State: ");
     lv_obj_set_style_text_font(label_state, &lv_font_montserrat_14, 0);
 
-    lv_obj_t *label_icon = lv_label_create(row);
+    label_icon = lv_label_create(row);
     lv_label_set_text(label_icon, LV_SYMBOL_HOME);
-    lv_obj_t *label_home = lv_label_create(row);
+    label_home = lv_label_create(row);
     lv_obj_set_style_text_font(label_home, &lv_font_montserrat_14, 0);
-    if(is_home_found){
+    if(home_is_found){
         lv_label_set_text(label_home, " FOUND");
         lv_obj_set_style_text_color(label_home, lv_palette_main(LV_PALETTE_GREEN), 0);
         lv_obj_set_style_text_color(label_icon, lv_palette_main(LV_PALETTE_GREEN), 0);
@@ -54,5 +84,12 @@ void display_home_ui(){
     lv_obj_align(spinner, LV_ALIGN_TOP_RIGHT, -5, 5);
     lv_obj_set_style_arc_width(spinner, 3, LV_PART_INDICATOR);
     lv_obj_set_style_arc_opa(spinner, LV_OPA_TRANSP, LV_PART_MAIN);
-    //lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
+
+    EVENT_HOME_SHOW_SPINNER = lv_event_register_id();
+    EVENT_HOME_HIDE_SPINNER = lv_event_register_id();
+    EVENT_HOME_STATE_HOME = lv_event_register_id();
+    lv_obj_add_event_cb(active_screen_container, home_event_cb, (lv_event_code_t)EVENT_HOME_SHOW_SPINNER, NULL);
+    lv_obj_add_event_cb(active_screen_container, home_event_cb, (lv_event_code_t)EVENT_HOME_HIDE_SPINNER, NULL);
+    lv_obj_add_event_cb(active_screen_container, home_event_cb, (lv_event_code_t)EVENT_HOME_STATE_HOME, NULL);
 }

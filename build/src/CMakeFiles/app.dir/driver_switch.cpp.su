@@ -1,0 +1,4 @@
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_switch.cpp:8:30:void vSwitchTask(void*)	32	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_switch.cpp:87:6:void init_switch()	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_switch.cpp:109:10:void EXTI1_IRQHandler()	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_switch.cpp:122:10:void EXTI15_10_IRQHandler()	24	static
