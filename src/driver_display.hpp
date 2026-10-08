@@ -11,9 +11,6 @@ extern uint32_t EVENT_HOME_SHOW_SPINNER;
 extern uint32_t EVENT_HOME_HIDE_SPINNER;
 extern uint32_t EVENT_HOME_STATE_HOME;
 
-
-
-
 void disp_init();
 void vDisplayTask(void *pvParameters);
 
