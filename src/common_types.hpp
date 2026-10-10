@@ -27,3 +27,18 @@ enum ScreenState {
     SCR_AUTO,
     SCR_MANU
 };
+
+// Конфигурация конкретного типа датчика/катушки
+struct coil_config_t {
+    int32_t  pos_start_x_steps; // Координата начала намотки (относительно нуля)
+    int32_t  pos_end_x_steps;   // Координата конца намотки
+    uint32_t target_turns;      // Целевое количество витков
+    uint32_t reserved;          // Паддинг для выравнивания (4 байта)
+};
+
+// Единый монолитный пакет всех энергонезависимых настроек станка
+struct system_settings_t {
+    coefficients_t coef;         // Системные коэффициенты (шаг, люфт, частоты)
+    coil_config_t  coils[5];     // 5 слотов под разные катушки/датчики
+    uint32_t       active_coil_idx; // Индекс текущей выбранной катушки (0..4)
+};

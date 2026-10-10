@@ -105,5 +105,7 @@ void INIT(void){
     init_SPI();
     init_motor();
     init_switch();
+    init_flash();
+
     LOG_I("INIT", "Initialization complete");
 }

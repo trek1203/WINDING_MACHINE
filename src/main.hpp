@@ -6,6 +6,7 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "lvgl.h"
 
@@ -19,6 +20,7 @@
 #include "driver_joystick.hpp"
 #include "driver_motor.hpp"
 #include "driver_switch.hpp"
+#include "driver_flash.hpp"
 
 #ifdef __cplusplus
 extern "C" {

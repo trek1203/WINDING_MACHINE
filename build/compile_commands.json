@@ -3607,6 +3607,12 @@
 },
 {
   "directory": "/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/build",
+  "command": "/usr/bin/arm-none-eabi-g++ -DSTM32F411xE -I/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src -I/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor -I/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/include -I/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/portable/GCC/ARM_CM4F -isystem /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/lvgl -isystem /home/hermeus_mora/Projects/STM32/WINDING_MACHINE -g3 -Og -DDEBUG -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -mabi=aapcs --specs=nosys.specs --specs=nano.specs -Wall -Wextra -Wshadow -Wdouble-promotion -Wformat=2 -Wformat-truncation -Wformat-signedness -Wundef -Wconversion -Werror -Weffc++ -ffunction-sections -fdata-sections -fstack-usage -fno-strict-aliasing -fno-builtin -ffast-math -fno-common -Wstack-usage=256 -std=c++17 -fno-rtti -fno-exceptions -o src/CMakeFiles/app.dir/driver_flash.cpp.obj -c /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp",
+  "file": "/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp",
+  "output": "src/CMakeFiles/app.dir/driver_flash.cpp.obj"
+},
+{
+  "directory": "/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/build",
   "command": "/usr/bin/arm-none-eabi-gcc -DSTM32F411xE -I/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src -I/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor -I/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/include -I/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/FreeRTOS/portable/GCC/ARM_CM4F -g3 -Og -DDEBUG -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -mabi=aapcs --specs=nosys.specs --specs=nano.specs -Wall -Wextra -Wshadow -Wdouble-promotion -Wformat=2 -Wformat-truncation -Wformat-signedness -Wundef -Wconversion -Werror -ffunction-sections -fdata-sections -fstack-usage -fno-strict-aliasing -fno-builtin -ffast-math -fno-common -Wstack-usage=256 -std=gnu11 -o vendor/CMakeFiles/vendor.dir/segger_fault_handler.c.obj -c /home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/segger_fault_handler.c",
   "file": "/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/vendor/segger_fault_handler.c",
   "output": "vendor/CMakeFiles/vendor.dir/segger_fault_handler.c.obj"

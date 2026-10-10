@@ -15,6 +15,7 @@ target_sources(app PRIVATE
     driver_joystick.cpp
     driver_motor.cpp
     driver_switch.cpp
+    driver_flash.cpp
     ${LVGL_SOURCES}
 )
 
