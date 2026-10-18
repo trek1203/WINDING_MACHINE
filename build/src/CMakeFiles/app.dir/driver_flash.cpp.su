@@ -1,8 +1,9 @@
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:48:13:bool flash_wait_ready()	8	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:56:13:void flash_unlock()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:63:13:bool flash_lock()	8	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:69:13:bool flash_erase_sector7()	16	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:104:17:uint32_t flash_calculate_crc32(const system_settings_t&)	152	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:119:6:bool flash_read_latest(system_settings_t&)	24	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:146:6:bool flash_write_next(const system_settings_t&)	176	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:21:6:void init_flash()	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:66:13:bool flash_wait_ready()	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:74:13:void flash_unlock()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:81:13:bool flash_lock()	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:87:13:bool flash_erase_sector7()	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:122:17:uint32_t flash_calculate_crc32(const system_settings_t&)	152	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:25:5:NvsRecord::NvsRecord()	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:137:6:bool flash_read_latest(system_settings_t&)	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:164:6:bool flash_write_next(const system_settings_t&)	184	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_flash.cpp:39:6:void init_flash()	24	static

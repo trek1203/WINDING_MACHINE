@@ -31,7 +31,8 @@ static void on_home_clicked(lv_event_t * e) {
 
 static void on_rcp_clicked(lv_event_t * e) {
     (void)e;
-    // Логика выбора сохраненных рецептов катушек
+    // Логика выбора сохраненных параметров катушек
+    disp_switch_screen(SCR_RCP);
 }
 
 
@@ -40,7 +41,7 @@ void display_main_ui(){
     lv_obj_set_size(scr_flex_flow, 284, 76);
 
     lv_obj_set_scroll_dir(scr_flex_flow, LV_DIR_HOR);
-    lv_obj_set_scrollbar_mode(scr_flex_flow, LV_SCROLLBAR_MODE_AUTO);
+    lv_obj_set_scrollbar_mode(scr_flex_flow, LV_SCROLLBAR_MODE_OFF); // Скрывает полосу скроллбараф
 
     lv_obj_set_style_pad_all(scr_flex_flow, 4, 0); 
     lv_obj_set_style_pad_column(scr_flex_flow, 6, 0);

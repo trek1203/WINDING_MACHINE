@@ -5,7 +5,7 @@ static lv_obj_t *bar = nullptr;
 static lv_obj_t *bar_label = nullptr;
 
 void display_auto_ui(){
-    button_back_create();
+    button_back_create_without_flex();
     lv_obj_t *label_start = lv_label_create(active_screen_container);
     lv_label_set_recolor(label_start, true);
     lv_label_set_text(label_start, "Press #0000FF START# to begin winding");

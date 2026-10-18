@@ -25,7 +25,8 @@ enum ScreenState {
     SCR_MAIN_MENU,
     SCR_HOME,
     SCR_AUTO,
-    SCR_MANU
+    SCR_MANU,
+    SCR_RCP
 };
 
 // Конфигурация конкретного типа датчика/катушки
@@ -41,4 +42,10 @@ struct system_settings_t {
     coefficients_t coef;         // Системные коэффициенты (шаг, люфт, частоты)
     coil_config_t  coils[5];     // 5 слотов под разные катушки/датчики
     uint32_t       active_coil_idx; // Индекс текущей выбранной катушки (0..4)
+};
+
+// Контекст для управления всплывающим окном действий
+struct ActionMenuContext_t {
+    lv_obj_t *overlay;
+    uint32_t selected_cell_idx;
 };

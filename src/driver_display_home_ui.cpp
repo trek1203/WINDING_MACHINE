@@ -74,7 +74,7 @@ void display_home_ui(){
     lv_obj_align_to(label_start, row, LV_ALIGN_OUT_TOP_MID, 0, -5);
 
     // Кнопка НАЗАД
-    button_back_create();
+    button_back_create_without_flex();
 
     // Спиннер
     spinner = lv_spinner_create(active_screen_container);

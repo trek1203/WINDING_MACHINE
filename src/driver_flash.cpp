@@ -6,13 +6,31 @@ static constexpr uint32_t SECTOR_START_ADDR = 0x08060000; // Сектор 7
 static constexpr uint32_t SECTOR_SIZE       = 131072;      // 128 КБ
 static constexpr uint32_t FLASH_MAGIC_MARKER = 0xDEADBEEF;
 
-system_settings_t sys_cfg = {};
+system_settings_t sys_cfg = {}; // Системная конфигурация
 
 // Пакет данных, записываемый во Flash (выравнивание по 4 байтам)
 struct alignas(4) NvsRecord {
     uint32_t magic;
     system_settings_t payload;
     uint32_t crc32;
+
+    // Автоматический паддинг: добивает размер всей структуры NvsRecord до кратности 16 байтам!
+    // Формула: ((текущий_размер + 15) & ~15) вычисляет ближайшую верхнюю границу, кратную 16.
+    static constexpr uint32_t RAW_SIZE = 4 + sizeof(system_settings_t) + 4;
+    static constexpr uint32_t ALIGNED_SIZE = (RAW_SIZE + 15) & ~15; // Будет 160
+    static constexpr uint32_t PADDING_WORDS = (ALIGNED_SIZE - RAW_SIZE) / 4; // Будет 2 слова
+
+    uint32_t padding[PADDING_WORDS]; // Для кратности 16
+
+    NvsRecord() 
+        : magic(0xFFFFFFFFU)
+        , payload{}
+        , crc32(0)
+    { // Инициализируем весь массив паддинга чистыми единицами для защиты Flash
+        for (uint32_t i = 0; i < PADDING_WORDS; ++i) {
+            padding[i] = 0xFFFFFFFFU;
+        } 
+    }
 };
 
 static constexpr uint32_t RECORD_SIZE = sizeof(NvsRecord);
@@ -23,14 +41,14 @@ void init_flash(){
     
     if(!flash_read_latest(sys_cfg)){ 
         // Дефолтная инициализация всей системы при чистом секторе
-        sys_cfg.coef = coef; // Твои дефолтные коэффициенты
+        sys_cfg.coef = coef; // Дефолтные коэффициенты
         sys_cfg.active_coil_idx = 0;
         
         // Заполняем пустые безопасные слоты под датчики
         for(uint32_t i = 0; i < 5; ++i) {
             sys_cfg.coils[i].pos_start_x_steps = 0;
             sys_cfg.coils[i].pos_end_x_steps = 12800; // К примеру, 2 мм
-            sys_cfg.coils[i].target_turns = 100;
+            sys_cfg.coils[i].target_turns = 0;
         }
 
         if(flash_write_next(sys_cfg)) {
@@ -39,7 +57,7 @@ void init_flash(){
             LOG_E(TAG, "FATAL: NVS initialization failed");
         }
     } else {
-        // Прокидываем коэффициенты обратно в твою extern-структуру 'coef' для совместимости с моторами
+        // Прокидываем коэффициенты обратно в extern-структуру 'coef' для совместимости с моторами
         coef = sys_cfg.coef;
         LOG_I(TAG, "System settings loaded. Active profile sensor: %ld", sys_cfg.active_coil_idx);
     }

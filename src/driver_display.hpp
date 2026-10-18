@@ -25,6 +25,7 @@ void display_main_ui();
 void display_home_ui();
 void display_auto_ui();
 void display_manu_ui();
+void display_rcp_ui();
 
 /**
  * @brief Коллбэк кнопки выхода в главное меню
@@ -34,4 +35,5 @@ void button_back_cb(lv_event_t * e);
 /**
  * @brief Создание кнопки выхода в главное меню
  */
-void button_back_create();
+void button_back_create_without_flex();
+void button_back_create_with_flex();

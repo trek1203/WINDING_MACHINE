@@ -45,7 +45,7 @@ void vDisplayTask(void *pvParameters) {
     (void)pvParameters;
 
     disp_init();
-    disp_switch_screen(SCR_MAIN_MENU);
+    disp_switch_screen(SCR_RCP);
   
     
 
@@ -146,10 +146,12 @@ void vDisplayTask(void *pvParameters) {
         (void)indev;
 
         if(joystick_button_enter_active){
+            //joystick_button_enter_active = false;
             data->state = LV_INDEV_STATE_PRESSED;
             data->key = LV_KEY_ENTER;
             return;
         } else if (joystick_button_back_active) {
+            //totjoystick_button_back_active = false;
             data->state = LV_INDEV_STATE_PRESSED;
             data->key = LV_KEY_ESC;
             return;
@@ -230,6 +232,7 @@ void disp_switch_screen(ScreenState new_state) {
     else if (new_state == SCR_HOME) display_home_ui();
     else if (new_state == SCR_AUTO) display_auto_ui();
     else if (new_state == SCR_MANU) display_manu_ui();
+    else if (new_state == SCR_RCP)  display_rcp_ui();
     // ... и так далее ...
     else { 
         active_screen = SCR_UNKNOWN;
@@ -263,7 +266,25 @@ void button_back_cb(lv_event_t * e){
     }
 }
 
-void button_back_create(){
+static void button_back_visual(lv_obj_t *&button_back){
+    // Визуал кнопки
+    button_back = lv_button_create(active_screen_container);
+    lv_obj_set_size(button_back, 50, 16);
+    lv_obj_align(button_back, LV_ALIGN_TOP_LEFT, 5, 5);
+
+    lv_obj_t *button_back_label = lv_label_create(button_back);
+    lv_obj_set_style_text_font(button_back_label, &lv_font_montserrat_12, 0);
+    lv_label_set_text(button_back_label, "Back");
+    lv_obj_center(button_back_label);
+
+    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+}
+
+void button_back_create_without_flex()
+{
+    lv_obj_t *button_back = nullptr;
     // Создаем скрытый объект-заглушку для приема фокуса клавиатуры/джойстика
     lv_obj_t * dummy_receiver = lv_obj_create(active_screen_container);
     lv_obj_set_size(dummy_receiver, 0, 0); // Нулевой размер, его не видно
@@ -278,16 +299,12 @@ void button_back_create(){
     lv_group_add_obj(widget_group, dummy_receiver);
     lv_group_focus_obj(dummy_receiver);
 
-    // Визуал кнопки
-    lv_obj_t *button_back = lv_button_create(active_screen_container);
-    lv_obj_set_size(button_back, 50, 16);
-    lv_obj_align(button_back, LV_ALIGN_TOP_LEFT, 5, 5);
-    lv_obj_t *button_back_label = lv_label_create(button_back);
-    lv_obj_set_style_text_font(button_back_label, &lv_font_montserrat_12, 0);
-    lv_label_set_text(button_back_label, "Back");
-    lv_obj_center(button_back_label);
+    button_back_visual(button_back);
+}
 
-    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_remove_flag(button_back, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+void button_back_create_with_flex()
+{
+    lv_obj_t *button_back = nullptr;
+    button_back_visual(button_back);
+    lv_group_remove_obj(button_back);
 }

@@ -19,7 +19,7 @@ void coord_update_timer(lv_timer_t *timer){
 
 void display_manu_ui(){
     lv_obj_set_scrollbar_mode(active_screen_container, LV_SCROLLBAR_MODE_OFF);
-    button_back_create();
+    button_back_create_without_flex();
     
     lv_obj_t *flex_coordinates = lv_obj_create(active_screen_container);
     lv_obj_align(flex_coordinates, LV_ALIGN_CENTER, 0, 10);
