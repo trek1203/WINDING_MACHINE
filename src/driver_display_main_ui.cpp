@@ -22,10 +22,12 @@ static void on_bind_clicked(lv_event_t * e) {
 static void on_sets_clicked(lv_event_t * e) {
     (void)e;
     // Логика меню настроек (люфты, скорость)
+    disp_switch_screen(SCR_SETS);
 }
 
 static void on_home_clicked(lv_event_t * e) {
     (void)e;
+    // Логика выхода в 0 укладчика
         disp_switch_screen(SCR_HOME);
 }
 

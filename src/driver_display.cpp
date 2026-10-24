@@ -1,6 +1,7 @@
 #include "driver_display.hpp"
 
 extern lv_timer_t *coord_update_timer_handle;
+extern bool parameter_editing;
 
 static constexpr uint32_t LV_BUF_SIZE = 284 * 10;
 static uint16_t lv_draw_buf[LV_BUF_SIZE];
@@ -45,7 +46,7 @@ void vDisplayTask(void *pvParameters) {
     (void)pvParameters;
 
     disp_init();
-    disp_switch_screen(SCR_RCP);
+    disp_switch_screen(SCR_SETS);
   
     
 
@@ -168,19 +169,35 @@ void vDisplayTask(void *pvParameters) {
 
         if(x_dir == JOY_LEFT){
             data->state = LV_INDEV_STATE_PRESSED;
-            data->key = LV_KEY_NEXT;
+            if(parameter_editing){ // Для режима редактирования в экране SCR_SETS
+                data->key = LV_KEY_RIGHT;
+            } else {
+                data->key = LV_KEY_NEXT;
+            }
         }
-        else if(x_dir == JOY_RIGHT){
+        else if(x_dir == JOY_RIGHT){ // Для режима редактирования в экране SCR_SETS
             data->state = LV_INDEV_STATE_PRESSED;
-            data->key = LV_KEY_PREV;
+            if(parameter_editing){
+                data->key = LV_KEY_LEFT;
+            } else {
+                data->key = LV_KEY_PREV;
+            }
         }
         else if(y_dir == JOY_UP){
             data->state = LV_INDEV_STATE_PRESSED;
-            data->key = LV_KEY_LEFT;
+            if(parameter_editing){
+                data->key = LV_KEY_UP;
+            } else {
+                data->key = LV_KEY_LEFT;
+            }
         }
         else if(y_dir == JOY_DOWN){
             data->state = LV_INDEV_STATE_PRESSED;
-            data->key = LV_KEY_RIGHT;
+            if(parameter_editing){
+                data->key = LV_KEY_DOWN;
+            } else { 
+                data->key = LV_KEY_RIGHT;
+            }
         }
         else {
             data->state = LV_INDEV_STATE_RELEASED;
@@ -233,6 +250,7 @@ void disp_switch_screen(ScreenState new_state) {
     else if (new_state == SCR_AUTO) display_auto_ui();
     else if (new_state == SCR_MANU) display_manu_ui();
     else if (new_state == SCR_RCP)  display_rcp_ui();
+    else if (new_state == SCR_SETS) display_sets_ui();
     // ... и так далее ...
     else { 
         active_screen = SCR_UNKNOWN;

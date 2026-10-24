@@ -13,6 +13,7 @@ target_sources(app PRIVATE
     driver_display_auto_ui.cpp
     driver_display_manu_ui.cpp
     driver_display_rcp_ui.cpp
+    driver_display_sets_ui.cpp
     driver_joystick.cpp
     driver_motor.cpp
     driver_switch.cpp

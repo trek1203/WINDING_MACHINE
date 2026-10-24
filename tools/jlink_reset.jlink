@@ -1,0 +1,8 @@
+device STM32F411CE
+if SWD
+speed 1000
+connect
+halt
+r
+g
+exit

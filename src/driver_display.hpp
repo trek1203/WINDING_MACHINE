@@ -26,6 +26,7 @@ void display_home_ui();
 void display_auto_ui();
 void display_manu_ui();
 void display_rcp_ui();
+void display_sets_ui();
 
 /**
  * @brief Коллбэк кнопки выхода в главное меню

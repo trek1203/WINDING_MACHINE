@@ -26,7 +26,8 @@ enum ScreenState {
     SCR_HOME,
     SCR_AUTO,
     SCR_MANU,
-    SCR_RCP
+    SCR_RCP,
+    SCR_SETS
 };
 
 // Конфигурация конкретного типа датчика/катушки
@@ -48,4 +49,21 @@ struct system_settings_t {
 struct ActionMenuContext_t {
     lv_obj_t *overlay;
     uint32_t selected_cell_idx;
+};
+
+// Структура параметров
+struct SettingsMap_t {
+    const char *name;   // Отображаемое имя параметра 
+    uint32_t *p_val;    // Указатель на поле внутри sys_cfg.coef
+    uint32_t min_val;   // Минимальный порог
+    uint32_t max_val;   // Максимальный порог
+};
+
+// Контекст экрана
+struct SetsVirtualUi_t {
+    uint32_t current_item_idx; // Какой параметр сейчас редактируем
+    lv_obj_t *label_name_top; // Верхняя строка
+    lv_obj_t *label_name_bot; // Нижняя строка
+    lv_obj_t *spinbox_active; // Активный спинбокс
+    lv_obj_t *btn_reset;      // Кнопка сброса
 };
