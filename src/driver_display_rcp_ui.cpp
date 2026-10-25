@@ -26,9 +26,9 @@ static void action_button_cb(lv_event_t *e)
         uint32_t idx = act_menu_ctx.selected_cell_idx; // Получаем номер выбранной ячейки
 
         if(action == 1){ // Активировать
+            flash_read_latest(sys_cfg);
             sys_cfg.active_coil_idx = idx;
             coef = sys_cfg.coef;
-            flash_write_next(sys_cfg);
             LOG_I(TAG, "Slot %ld activated", idx + 1);
         } else if (action == 2) { // Сохранить
             sys_cfg.coils[idx].pos_end_x_steps = 2; // Координата конца намотки
