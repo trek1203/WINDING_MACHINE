@@ -27,7 +27,13 @@ enum ScreenState {
     SCR_AUTO,
     SCR_MANU,
     SCR_RCP,
-    SCR_SETS
+    SCR_SETS,
+    SCR_BIND, 
+    SCR_BIND_TURNS,
+    SCR_BIND_SUCCESS,
+    SCR_BIND_LENGHT, 
+    SCR_BIND_LENGHT_START,
+    SCR_BIND_LENGHT_END,
 };
 
 // Конфигурация конкретного типа датчика/катушки

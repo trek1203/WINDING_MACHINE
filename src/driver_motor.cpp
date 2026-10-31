@@ -3,6 +3,10 @@
 TaskHandle_t xMotorsManuTaskHandle = nullptr;
 TaskHandle_t xZeroSearchTaskHandle = nullptr;
 
+uint32_t coil_turns; 
+uint32_t coil_len_start;
+uint32_t coil_len_end;
+
 volatile int32_t coord_sp_full_turns = 0;
 volatile int32_t coord_sp_tens = 0;
 bool home_is_found = false;

@@ -59,6 +59,12 @@ void init_flash(){
     } else {
         // Прокидываем коэффициенты обратно в extern-структуру 'coef' для совместимости с моторами
         coef = sys_cfg.coef;
+
+        // Рабочие параметры катушки
+        coil_turns = sys_cfg.coils[sys_cfg.active_coil_idx].target_turns;
+        coil_len_start = sys_cfg.coils[sys_cfg.active_coil_idx].pos_start_x_steps;
+        coil_len_end = sys_cfg.coils[sys_cfg.active_coil_idx].pos_end_x_steps;
+        
         LOG_I(TAG, "System settings loaded. Active profile sensor: %ld", sys_cfg.active_coil_idx);
     }
 }

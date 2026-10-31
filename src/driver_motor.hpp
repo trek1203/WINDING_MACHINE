@@ -2,7 +2,11 @@
 #include "main.hpp"
 
 extern TaskHandle_t xMotorsManuTaskHandle;
-extern TaskHandle_t xZeroSearchTaskHandle;;
+extern TaskHandle_t xZeroSearchTaskHandle;
+
+extern uint32_t coil_turns; // Количество витков катушки
+extern uint32_t coil_len_start; // Стартовая координата намотки
+extern uint32_t coil_len_end; // Конечная координата намотки
 
 extern volatile int32_t sp_full_turns;
 extern volatile int32_t sp_tens;

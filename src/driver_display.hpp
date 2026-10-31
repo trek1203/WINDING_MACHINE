@@ -1,11 +1,18 @@
 #pragma once
 #include "main.hpp"
 
+#define BIND_POS_START 0
+#define BIND_POS_END 1
+
+#define DISPLAY_START_SCREEN SCR_MAIN_MENU // Активный экран при загрузке
+
 extern lv_obj_t *led_x;
 extern lv_obj_t *led_y;
 extern lv_group_t *widget_group;
 extern lv_obj_t *active_screen_container;
 extern ScreenState active_screen; // Экран который активен в данный момент
+
+extern bool parameter_editing; // Для редактирвоания спинбоксов
 
 extern uint32_t EVENT_HOME_SHOW_SPINNER;
 extern uint32_t EVENT_HOME_HIDE_SPINNER;
@@ -27,6 +34,12 @@ void display_auto_ui();
 void display_manu_ui();
 void display_rcp_ui();
 void display_sets_ui();
+void display_bind_ui();
+void display_bind_turns_ui();
+void display_bind_success_ui(ScreenState scr);
+void display_bind_lenght_ui();
+void display_bind_lenght_start_end_ui(bool pos);
+
 
 /**
  * @brief Коллбэк кнопки выхода в главное меню

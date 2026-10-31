@@ -16,7 +16,8 @@ static void on_manu_clicked(lv_event_t * e) {
 
 static void on_bind_clicked(lv_event_t * e) {
     (void)e;
-    // Логика калибровки длины катушки
+    // Логика калибровки длины катушки и количества оборотов
+    disp_switch_screen(SCR_BIND);
 }
 
 static void on_sets_clicked(lv_event_t * e) {
@@ -43,7 +44,7 @@ void display_main_ui(){
     lv_obj_set_size(scr_flex_flow, 284, 76);
 
     lv_obj_set_scroll_dir(scr_flex_flow, LV_DIR_HOR);
-    lv_obj_set_scrollbar_mode(scr_flex_flow, LV_SCROLLBAR_MODE_OFF); // Скрывает полосу скроллбараф
+    lv_obj_set_scrollbar_mode(scr_flex_flow, LV_SCROLLBAR_MODE_OFF); // Скрывает полосу скроллбара
 
     lv_obj_set_style_pad_all(scr_flex_flow, 4, 0); 
     lv_obj_set_style_pad_column(scr_flex_flow, 6, 0);

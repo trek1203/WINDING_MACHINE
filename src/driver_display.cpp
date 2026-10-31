@@ -46,7 +46,7 @@ void vDisplayTask(void *pvParameters) {
     (void)pvParameters;
 
     disp_init();
-    disp_switch_screen(SCR_SETS);
+    disp_switch_screen(DISPLAY_START_SCREEN);
   
     
 
@@ -251,6 +251,16 @@ void disp_switch_screen(ScreenState new_state) {
     else if (new_state == SCR_MANU) display_manu_ui();
     else if (new_state == SCR_RCP)  display_rcp_ui();
     else if (new_state == SCR_SETS) display_sets_ui();
+    else if (new_state == SCR_BIND) display_bind_ui();
+    else if (new_state == SCR_BIND_TURNS) display_bind_turns_ui();
+    else if (new_state == SCR_BIND_SUCCESS) {
+        if(active_screen == SCR_BIND_LENGHT_END || active_screen == SCR_BIND_LENGHT_START) display_bind_success_ui(SCR_BIND_LENGHT);
+        else display_bind_success_ui(SCR_BIND);
+    }
+    else if (new_state == SCR_BIND_LENGHT) display_bind_lenght_ui();
+    else if (new_state == SCR_BIND_LENGHT_START) display_bind_lenght_start_end_ui(BIND_POS_START);
+    else if (new_state == SCR_BIND_LENGHT_END) display_bind_lenght_start_end_ui(BIND_POS_END);
+
     // ... и так далее ...
     else { 
         active_screen = SCR_UNKNOWN;

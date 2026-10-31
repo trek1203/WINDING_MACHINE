@@ -31,9 +31,9 @@ static void action_button_cb(lv_event_t *e)
             coef = sys_cfg.coef;
             LOG_I(TAG, "Slot %ld activated", idx + 1);
         } else if (action == 2) { // Сохранить
-            sys_cfg.coils[idx].pos_end_x_steps = 2; // Координата конца намотки
-            sys_cfg.coils[idx].pos_start_x_steps = 1; // Координата начала намотки 
-            sys_cfg.coils[idx].target_turns = 3; // Количество витков
+            sys_cfg.coils[idx].pos_end_x_steps = coil_len_end; // Координата конца намотки
+            sys_cfg.coils[idx].pos_start_x_steps = coil_len_start; // Координата начала намотки 
+            sys_cfg.coils[idx].target_turns = coil_turns; // Количество витков
             flash_write_next(sys_cfg);
             LOG_I(TAG, "Current positions saved into Recipe slot %ld", idx + 1);
         } else if (action == 3) { // Очистить
