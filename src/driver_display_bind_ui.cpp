@@ -9,8 +9,7 @@
 static const char* TAG = "BIND";
 static lv_obj_t *spinbox = nullptr;
 static lv_timer_t *timer_success = nullptr;
-static lv_obj_t *label_x_val = nullptr;
-lv_timer_t *coord_update_timer_handle = nullptr;
+extern lv_timer_t *coord_update_timer_handle;
 
 
 static void action_button_cb(lv_event_t *e)
@@ -214,16 +213,6 @@ void display_bind_lenght_ui(){ // Экран выбора старта или к
     lv_label_set_text(label, "Select the extreme position of the winder");
     lv_obj_set_style_text_font(label, &lv_font_montserrat_12, LV_PART_MAIN);
     lv_obj_align_to(label, len_flex, LV_ALIGN_OUT_TOP_MID, 0, -3);
-}
-
-void coord_update_timer(lv_timer_t *timer){
-    (void)timer;
-
-    int32_t frac_part = coord_get_sp_tens();
-    frac_part %= 10;
-    if(frac_part < 0) frac_part = -frac_part;
-
-    lv_label_set_text_fmt(label_x_val, "%ld", coord_get_x());
 }
 
 static void display_bind_len_cb(lv_event_t *e)

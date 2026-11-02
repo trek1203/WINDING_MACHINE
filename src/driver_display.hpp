@@ -11,6 +11,8 @@ extern lv_obj_t *led_y;
 extern lv_group_t *widget_group;
 extern lv_obj_t *active_screen_container;
 extern ScreenState active_screen; // Экран который активен в данный момент
+extern lv_obj_t *label_x_val;
+
 
 extern bool parameter_editing; // Для редактирвоания спинбоксов
 
@@ -51,3 +53,8 @@ void button_back_cb(lv_event_t * e);
  */
 void button_back_create_without_flex();
 void button_back_create_with_flex();
+
+/**
+ * @brief Обновление координат на экране таймером
+ */
+void coord_update_timer(lv_timer_t *timer); 

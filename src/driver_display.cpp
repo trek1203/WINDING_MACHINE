@@ -233,6 +233,7 @@ void disp_switch_screen(ScreenState new_state) {
                 lv_timer_delete(coord_update_timer_handle);
                 coord_update_timer_handle = nullptr;
             }
+            label_x_val = nullptr;
         }
         
         if(active_screen == SCR_HOME){ // Если мы в режиме поиска нуля
@@ -245,7 +246,9 @@ void disp_switch_screen(ScreenState new_state) {
         }
 
         display_main_ui();
+
     }
+
     else if (new_state == SCR_HOME) display_home_ui();
     else if (new_state == SCR_AUTO) display_auto_ui();
     else if (new_state == SCR_MANU) display_manu_ui();
@@ -254,12 +257,12 @@ void disp_switch_screen(ScreenState new_state) {
     else if (new_state == SCR_BIND) display_bind_ui();
     else if (new_state == SCR_BIND_TURNS) display_bind_turns_ui();
     else if (new_state == SCR_BIND_SUCCESS) {
-        if(active_screen == SCR_BIND_LENGHT_END || active_screen == SCR_BIND_LENGHT_START) display_bind_success_ui(SCR_BIND_LENGHT);
-        else display_bind_success_ui(SCR_BIND);
+       if(active_screen == SCR_BIND_LENGHT_END || active_screen == SCR_BIND_LENGHT_START) display_bind_success_ui(SCR_BIND_LENGHT);
+       else display_bind_success_ui(SCR_BIND);
     }
-    else if (new_state == SCR_BIND_LENGHT) display_bind_lenght_ui();
-    else if (new_state == SCR_BIND_LENGHT_START) display_bind_lenght_start_end_ui(BIND_POS_START);
-    else if (new_state == SCR_BIND_LENGHT_END) display_bind_lenght_start_end_ui(BIND_POS_END);
+   else if (new_state == SCR_BIND_LENGHT) display_bind_lenght_ui();
+   else if (new_state == SCR_BIND_LENGHT_START) display_bind_lenght_start_end_ui(BIND_POS_START);
+   else if (new_state == SCR_BIND_LENGHT_END) display_bind_lenght_start_end_ui(BIND_POS_END);
 
     // ... и так далее ...
     else { 
@@ -286,7 +289,6 @@ void button_back_cb(lv_event_t * e){
     lv_event_code_t code = lv_event_get_code(e);
     if(code == LV_EVENT_KEY) {
         uint32_t key = lv_event_get_key(e);
-        
         if(key == LV_KEY_ESC) {
             // Переключаемся на главное меню
             disp_switch_screen(SCR_MAIN_MENU);

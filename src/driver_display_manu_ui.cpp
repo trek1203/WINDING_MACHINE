@@ -1,10 +1,10 @@
 #include "driver_display.hpp"
 
-static lv_timer_t *coord_update_timer_handle = nullptr;
-static lv_obj_t *label_x_val = nullptr;
+lv_timer_t *coord_update_timer_handle = nullptr;
+lv_obj_t *label_x_val = nullptr;
 static lv_obj_t *label_sp_val = nullptr;
 
-static void coord_update_timer(lv_timer_t *timer){
+void coord_update_timer(lv_timer_t *timer){
     (void)timer;
 
     int32_t frac_part = coord_get_sp_tens();
