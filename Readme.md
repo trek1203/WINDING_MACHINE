@@ -23,3 +23,81 @@ vendor/* -- файлы производителя
 cmake ..     -DCMAKE_TOOLCHAIN_FILE=../arm-gcc-toolchain.cmake     -DCMAKE_BUILD_TYPE=Debug -G Ninja
 ninja
 
+
+# Распиновка 
+
+## Джойстики
+```diff
++ Джойстик Back
++ 
++ GND -> GND
++ +5V -> +3.3V
++ vRy -> PA0
++ SW  -> PA6
++
+
+- Джойстик Enter
+-
+- GND -> GND
+- +5V -> +3.3V
+- vRx -> PA1
+- SW  -> PA2
+```
+
+## Дисплей
+GND -> GND
+Vcc -> +3.3V
+SCL -> PA5
+SDA -> PA7 
+RST -> PB0
+DC  -> PA4
+CS  -> PA3
+BL  -> GND
+
+## Драйвера двигателей
+```diff
++ Драйвер шпинделя
++
++ DIR  -> PB5
++ STP  -> PB4
++ SLP  -> +3.3V
++ RST  -> +3.3V
++ M2   -> +3.3V
++ M1   -> +3.3V
++ M0   -> +3.3V
++ EN   -> PA12
++ GND  -> GND
++ FLT  -> NC
++ 2A   -> Оранжевый
++ 1A   -> Белый
++ 1B   -> Жёлтый
++ 2B   -> Черный
++ GND  -> GND
++ Vmot -> +24VDC
+
+- Драйвер намотчика
+-
+- DIR  -> PA15
+- STP  -> PB3
+- SLP  -> +3.3V
+- RST  -> +3.3V
+- M2   -> +3.3V
+- M1   -> +3.3V
+- M0   -> +3.3V
+- EN   -> PA12
+- GND  -> GND
+- FLT  -> NC
+- 2A   -> Жёлтый
+- 1A   -> Красный
+- 1B   -> Белый
+- 2B   -> Чёрный
+- GND  -> GND
+- Vmot -> +24VDC
+```
+## UART
+RXD -> PA9
+GND -> GND
+
+## Свитчи
+GND -> Концевик -> PB10
+GND -> Кнопка Старт -> PB1

@@ -2,14 +2,16 @@
 
 TaskHandle_t xMotorsManuTaskHandle = nullptr;
 TaskHandle_t xZeroSearchTaskHandle = nullptr;
+TaskHandle_t xAutoWindingTaskHandle = nullptr;
 
-uint32_t coil_turns; 
-uint32_t coil_len_start;
-uint32_t coil_len_end;
+int32_t coil_turns; 
+int32_t coil_len_start;
+int32_t coil_len_end;
 
 volatile int32_t coord_sp_full_turns = 0;
 volatile int32_t coord_sp_tens = 0;
 bool home_is_found = false;
+std::atomic<bool> auto_winding_active{false}; // Потокобезопасная переменная остановки авто намотки
 
 void vMotorsManuTask(void *pvParameters)
 {
@@ -301,6 +303,50 @@ uint32_t motor_sp_pwm_set_from_to(uint32_t hz_from, uint32_t hz_to, const coeffi
     return hz_to;
 }
 
+void motor_x_backlash_steps(const coefficients_t &cfg) // Вызывается после останова каретки
+{
+    bool was_moving_left = (GPIOA->ODR & GPIO_ODR_ODR_15) != 0;
+
+    TIM5->CR1 &= ~TIM_CR1_CEN; // Настраиваем таймер на подсчет шагов люфта
+    uint32_t start_backlash_cnt = TIM5->CNT; // Сохраняем текущую координату
+    TIM5->CR1 |= TIM_CR1_CEN;
+    
+    if(was_moving_left){
+        motor_x_dir_right();
+    } else {
+        motor_x_dir_left();
+    }
+
+    motor_x_pwm_set(cfg.motor_x_freq_limit_sw_exit); // Запускаем ШИМ на безопасной частоте выборки люфта 
+
+    uint32_t target_steps = cfg.motor_x_backlash_steps;
+    for (;;) {
+        uint32_t current_cnt = TIM5->CNT;
+        uint32_t delta = 0;
+
+        if (was_moving_left) {
+            // Если мы переключились на движение вправо, TIM5 теперь считает ВНИЗ.
+            // Дельта = Стартовое значение - Текущее (уменьшающееся) значение
+            delta = start_backlash_cnt - current_cnt;
+        } else {
+            // Если мы переключились на движение влево, TIM5 теперь считает ВВЕРХ.
+            // Дельта = Текущее (растущее) значение - Стартовое значение
+            delta = current_cnt - start_backlash_cnt;
+        }
+
+        if (delta >= target_steps) {
+            break; // Ровно заданное количество микрошагов люфта выбрано физически!
+        }
+        __NOP(); // Аппаратная пауза конвейера процессора
+    }
+
+    motor_x_pwm_stop();
+    
+    TIM5->CR1 &= ~TIM_CR1_CEN;
+    TIM5->CNT = start_backlash_cnt; // Возвращаем текущее значение координаты 
+    TIM5->CR1 |= TIM_CR1_CEN;
+}
+
 void init_motor()
 {
     GPIOB->MODER |= (0b10U << GPIO_MODER_MODE4_Pos) | (0b10U << GPIO_MODER_MODE3_Pos); // PB3 && PB4 == Alternate func
@@ -416,3 +462,56 @@ int32_t coord_get_sp_full(){
     return coord_sp_tens / 10;
 }
 
+[[maybe_unused]] void vAutoWindingTask(void* pvParamaters)
+{
+    (void)pvParamaters;
+
+    coord_sp_tens = 0; // Обнуляем шпиндель
+    coord_sp_full_turns = 0;
+
+    uint32_t total_x_steps = std::abs(static_cast<long>(coil_len_end - coil_len_start)); // Количество шагов на поверхность намотки 
+    uint32_t total_sp_ticks = coil_turns * 10; // Количество шагов чтобы выполнить нужное кол-во оборотов шпинделя
+
+    // 64 битный шаг фазы. Вычисляем скольок шагов Х приходится на тик шпинделя
+    uint64_t phase_increment = (((static_cast<uint64_t>(total_x_steps)) << 32) / total_sp_ticks);
+    uint64_t phase_accumulator = 0; // Аккумулятор накапливающий дробные части шагов
+
+    int32_t last_sp_tens = coord_sp_tens;
+    bool moving_forward = (coil_len_end > coil_len_start); // Определяем направление координат намотки 
+
+    while(auto_winding_active.load(std::memory_order_relaxed)){ // Если потокобезопасная переменная == true то продолжаем мотать
+        int32_t current_sp_tens = coord_sp_tens;
+
+        if(current_sp_tens != last_sp_tens) // Проверяем изменилась ли координата намотки шпинделя
+        {
+            uint32_t delta_ticks = std::abs(current_sp_tens - last_sp_tens); // Получаем количество тиков
+            last_sp_tens = current_sp_tens;
+
+            // --- ЯДРО РЕДУКТОРА (АККУМУЛЯТОР) --- //
+            phase_accumulator += phase_increment * delta_ticks; // Вычисляем сколько шагов Х надо сделать
+            uint32_t steps_to_move_x = static_cast<uint32_t>(phase_accumulator >> 32);
+            phase_accumulator &= 0xFFFFFFFFU; // Сброс целой части
+
+            if(steps_to_move_x > 0)
+            {
+                int32_t current_x = coord_get_x();
+
+                if((moving_forward && (current_x >= coil_len_end)) || (!moving_forward && (current_x <= coil_len_start))) // ДОСТИГНУТ КРАЙ. Делаем разворот каретки
+                {
+                    motor_x_backlash_steps(coef);
+                }
+
+
+
+
+            }
+
+            if(current_sp_tens >= static_cast<int32_t>(total_sp_ticks)){ // Проверка окончания намотки 
+                break;
+            }
+
+            vTaskDelay(pdMS_TO_TICKS(1));
+        }
+
+    }
+}

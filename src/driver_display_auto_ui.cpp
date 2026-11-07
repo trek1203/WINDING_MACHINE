@@ -23,3 +23,4 @@ void display_auto_ui(){
     lv_obj_align(bar_label, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_text_color(bar_label, lv_color_hex(0xffffff), LV_PART_MAIN);
 }
+

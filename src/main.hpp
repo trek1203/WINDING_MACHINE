@@ -7,6 +7,8 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <cmath>
+#include <atomic>
 
 #include "lvgl.h"
 
