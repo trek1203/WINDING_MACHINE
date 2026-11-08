@@ -22,5 +22,6 @@ void display_auto_ui(){
     lv_label_set_text_fmt(bar_label, "%u%%", bar_value);
     lv_obj_align(bar_label, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_text_color(bar_label, lv_color_hex(0xffffff), LV_PART_MAIN);
+    xTaskCreate(vAutoWindingTask, "Auto", 1024, NULL, 5, NULL);
 }
 

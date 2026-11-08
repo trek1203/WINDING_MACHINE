@@ -12,6 +12,8 @@ extern lv_group_t *widget_group;
 extern lv_obj_t *active_screen_container;
 extern ScreenState active_screen; // Экран который активен в данный момент
 extern lv_obj_t *label_x_val;
+extern lv_obj_t *label_sp_val;
+
 
 
 extern bool parameter_editing; // Для редактирвоания спинбоксов

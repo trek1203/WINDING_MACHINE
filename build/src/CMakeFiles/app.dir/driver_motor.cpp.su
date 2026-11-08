@@ -1,22 +1,23 @@
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:136:6:void motor_x_pwm_set(uint32_t)	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:157:6:void motor_sp_pwm_set(uint32_t)	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:181:6:void motor_x_pwm_stop()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:187:6:void motor_x_dir_left()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:193:6:void motor_x_dir_right()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:199:6:void motor_sp_pwm_stop()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:205:6:void motor_sp_dir_clockwise()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:210:6:void motor_sp_dir_anticlockwise()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:215:6:void motors_enable()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:220:6:void motors_disable()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:225:10:uint32_t motor_x_pwm_set_from_to(uint32_t, uint32_t, const coefficients_t&)	16	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:265:10:uint32_t motor_sp_pwm_set_from_to(uint32_t, uint32_t, const coefficients_t&)	16	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:15:6:void vMotorsManuTask(void*)	16	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:305:6:void init_motor()	12	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:378:10:void TIM4_IRQHandler()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:404:9:int32_t coord_get_x()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:408:6:void coord_reset_to_zero_x()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:92:6:void vZeroSearchTask(void*)	24	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:412:9:int32_t coord_get_sp_tens()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:416:9:int32_t coord_get_sp_full()	0	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:391:23:void vCoordTestTask(void*)	16	static
-/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:420:23:void vAutoWindingTask(void*)	8	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:141:6:void motor_x_pwm_set(uint32_t)	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:162:6:void motor_sp_pwm_set(uint32_t)	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:186:6:void motor_x_pwm_stop()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:192:6:void motor_x_dir_left()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:198:6:void motor_x_dir_right()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:204:6:void motor_sp_pwm_stop()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:210:6:void motor_sp_dir_clockwise()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:215:6:void motor_sp_dir_anticlockwise()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:220:6:void motors_enable()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:225:6:void motors_disable()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:230:10:uint32_t motor_x_pwm_set_from_to(uint32_t, uint32_t, const coefficients_t&)	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:270:10:uint32_t motor_sp_pwm_set_from_to(uint32_t, uint32_t, const coefficients_t&)	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:20:6:void vMotorsManuTask(void*)	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:310:6:void motor_x_backlash_steps(const coefficients_t&)	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:354:10:uint32_t motor_x_steps(uint32_t, uint32_t)	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:384:6:void init_motor()	12	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:457:10:void TIM4_IRQHandler()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:483:6:void coord_reset_to_zero_x()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:97:6:void vZeroSearchTask(void*)	24	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:487:9:int32_t coord_get_sp_tens()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:491:9:int32_t coord_get_sp_full()	0	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:470:23:void vCoordTestTask(void*)	16	static
+/home/hermeus_mora/Projects/STM32/WINDING_MACHINE/src/driver_motor.cpp:495:23:void vAutoWindingTask(void*)	64	static

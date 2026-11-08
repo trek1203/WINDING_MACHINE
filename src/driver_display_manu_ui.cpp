@@ -2,7 +2,7 @@
 
 lv_timer_t *coord_update_timer_handle = nullptr;
 lv_obj_t *label_x_val = nullptr;
-static lv_obj_t *label_sp_val = nullptr;
+lv_obj_t *label_sp_val = nullptr;
 
 void coord_update_timer(lv_timer_t *timer){
     (void)timer;
@@ -12,7 +12,10 @@ void coord_update_timer(lv_timer_t *timer){
     if(frac_part < 0) frac_part = -frac_part;
 
     lv_label_set_text_fmt(label_x_val, "%ld", coord_get_x());
-    lv_label_set_text_fmt(label_sp_val, "%ld.%ld", coord_get_sp_full(), frac_part);
+    
+    if(label_sp_val != nullptr){
+        lv_label_set_text_fmt(label_sp_val, "%ld.%ld", coord_get_sp_full(), frac_part);    
+    }
 }
 
 

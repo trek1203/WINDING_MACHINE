@@ -144,6 +144,7 @@ static void success_timer_cb(lv_timer_t *timer) // Таймер показа э�
 }
 
 void display_bind_success_ui(ScreenState scr){
+    motors_disable();
     lv_obj_t *label = lv_label_create(active_screen_container);
     lv_label_set_text(label, "Success " LV_SYMBOL_OK);
     lv_obj_set_style_text_color(label, lv_palette_main(LV_PALETTE_GREEN), LV_PART_MAIN);
@@ -300,11 +301,12 @@ void display_bind_lenght_start_end_ui(bool pos){
     lv_label_set_text(label, "Press #00FF00 ENTER# to apply");
     lv_obj_align_to(label, box_x, LV_ALIGN_OUT_TOP_MID, 0, -3);
 
-
+    LOG_I(TAG, "Create Task");
     // Включение задачи ручного управления моторами
     if (xMotorsManuTaskHandle == nullptr) {
         xTaskCreate(vMotorsManuTask, "ManuTask", 256, NULL, tskIDLE_PRIORITY + 3, &xMotorsManuTaskHandle);
     }
+    LOG_I(TAG, "Create Task complete");
 
     lv_group_add_obj(widget_group, active_screen_container);
     lv_group_focus_obj(active_screen_container);

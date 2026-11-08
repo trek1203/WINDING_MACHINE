@@ -234,6 +234,7 @@ void disp_switch_screen(ScreenState new_state) {
                 coord_update_timer_handle = nullptr;
             }
             label_x_val = nullptr;
+            label_sp_val = nullptr;
         }
         
         if(active_screen == SCR_HOME){ // Если мы в режиме поиска нуля

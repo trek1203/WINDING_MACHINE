@@ -37,8 +37,13 @@ void motors_disable();
 void init_motor();
 
 [[maybe_unused]] void vCoordTestTask(void *pvParameters);
+[[maybe_unused]] void vAutoWindingTask(void* pvParamaters);
+
 
 int32_t coord_get_sp_full();
 int32_t coord_get_sp_tens();
-int32_t coord_get_x();
 void coord_reset_to_zero_x();
+
+inline int32_t coord_get_x(){
+    return (int32_t)TIM5->CNT;
+}
