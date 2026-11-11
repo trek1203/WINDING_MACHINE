@@ -252,6 +252,8 @@ void disp_switch_screen(ScreenState new_state) {
 
     else if (new_state == SCR_HOME) display_home_ui();
     else if (new_state == SCR_AUTO) display_auto_ui();
+    else if (new_state == SCR_AUTO_WINDING) display_auto_ui_winding();
+    else if (new_state == SCR_AUTO_TURNS) display_auto_ui_turns();
     else if (new_state == SCR_MANU) display_manu_ui();
     else if (new_state == SCR_RCP)  display_rcp_ui();
     else if (new_state == SCR_SETS) display_sets_ui();

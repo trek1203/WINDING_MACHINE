@@ -41,6 +41,28 @@ volatile bool sw_limit_active = false;
                         if(active_screen == SCR_HOME && xZeroSearchTaskHandle == nullptr){
                             xTaskCreate(vZeroSearchTask, "ZeroTask", 256, NULL, tskIDLE_PRIORITY + 5, &xZeroSearchTaskHandle);
                         }
+                        else if(active_screen == SCR_AUTO){
+                            disp_switch_screen(SCR_AUTO_WINDING);
+                        }
+                        else if(active_screen == SCR_AUTO_WINDING){
+                            uint8_t current_progress = auto_bar_value.load(std::memory_order_relaxed);
+                            if(current_progress == 100)
+                            { // Если намотка завершена при нажатии START начинаем новую намотку 
+                                display_auto_ui_winding_exit(); // Удаление таймеров обновление указателей
+                                auto_bar_value.store(static_cast<uint8_t>(0), std::memory_order_relaxed); // Обнуление прогресс-бара для ui 
+                                disp_switch_screen(SCR_AUTO_WINDING);
+                            }
+                            else // В противном случае ставим на паузу
+                            {
+                                if(!auto_winding_paused.load(std::memory_order_relaxed)){ // Ставим на паузу
+                                    auto_winding_paused.store(true, std::memory_order_release);
+                                    LOG_I("AUTO", "Winding paused by operator");
+                                } else { // Снимаем с паузы
+                                    auto_winding_paused.store(false, std::memory_order_release);
+                                    LOG_I("AUTO", "Winding continued");
+                                }
+                            }
+                        }
                     }
                 }
                 // Очищаем весь аппаратный мусор, настрелянный дребезгом в EXTI и NVIC за время сна

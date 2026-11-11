@@ -25,6 +25,8 @@ enum ScreenState {
     SCR_MAIN_MENU,
     SCR_HOME,
     SCR_AUTO,
+    SCR_AUTO_WINDING,
+    SCR_AUTO_TURNS,
     SCR_MANU,
     SCR_RCP,
     SCR_SETS,

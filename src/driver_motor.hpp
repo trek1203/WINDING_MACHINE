@@ -3,6 +3,7 @@
 
 extern TaskHandle_t xMotorsManuTaskHandle;
 extern TaskHandle_t xZeroSearchTaskHandle;
+extern TaskHandle_t xAutoWindingTaskHandle;
 
 extern int32_t coil_turns; // Количество витков катушки
 extern int32_t coil_len_start; // Стартовая координата намотки
@@ -12,6 +13,10 @@ extern volatile int32_t sp_full_turns;
 extern volatile int32_t sp_tens;
 
 extern bool home_is_found; // true -- точка нуля найдена
+
+extern std::atomic<bool> auto_winding_paused; // Потокобезопасный флаг паузы намотки
+extern std::atomic<bool> auto_winding_active; // Потокобезопасный флаг активности намотки. Пока true намотка продолжается
+
 
 void vMotorsManuTask(void *pvParameters);
 void vZeroSearchTask(void *pvParameters);

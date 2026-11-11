@@ -4,7 +4,7 @@
 #define BIND_POS_START 0
 #define BIND_POS_END 1
 
-#define DISPLAY_START_SCREEN SCR_MAIN_MENU // Активный экран при загрузке
+#define DISPLAY_START_SCREEN SCR_AUTO // Активный экран при загрузке
 
 extern lv_obj_t *led_x;
 extern lv_obj_t *led_y;
@@ -13,8 +13,7 @@ extern lv_obj_t *active_screen_container;
 extern ScreenState active_screen; // Экран который активен в данный момент
 extern lv_obj_t *label_x_val;
 extern lv_obj_t *label_sp_val;
-
-
+extern std::atomic<uint8_t> auto_bar_value; // Значение прогресс бара авто режима намотки  
 
 extern bool parameter_editing; // Для редактирвоания спинбоксов
 
@@ -35,6 +34,8 @@ void disp_switch_screen(ScreenState new_state);
 void display_main_ui();
 void display_home_ui();
 void display_auto_ui();
+void display_auto_ui_winding();
+void display_auto_ui_turns();
 void display_manu_ui();
 void display_rcp_ui();
 void display_sets_ui();
@@ -60,3 +61,5 @@ void button_back_create_with_flex();
  * @brief Обновление координат на экране таймером
  */
 void coord_update_timer(lv_timer_t *timer); 
+
+void display_auto_ui_winding_exit(); // Выход из автонамотки

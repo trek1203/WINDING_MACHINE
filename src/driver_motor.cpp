@@ -13,7 +13,8 @@ int32_t coil_len_end;
 volatile int32_t coord_sp_full_turns = 0;
 volatile int32_t coord_sp_tens = 0;
 bool home_is_found = false;
-std::atomic<bool> auto_winding_active{false}; // Потокобезопасная переменная остановки авто намотки
+std::atomic<bool> auto_winding_active{false}; // Потокобезопасный флаг активности намотки. Пока true намотка продолжается
+std::atomic<bool> auto_winding_paused{false}; // Потокобезопасный флаг паузы намотки. Пока true намотка на паузе
 
 static constexpr int32_t RAMP_ZONE_STEPS = 500; // Дистанция для гашения инерции каретки
 
@@ -498,7 +499,7 @@ int32_t coord_get_sp_full(){
 
     coil_len_start = 0;
     coil_len_end = 100000;
-    coil_turns = 6000;
+    coil_turns = 200;
     
     motors_enable();
 
@@ -542,8 +543,42 @@ int32_t coord_get_sp_full(){
     while(auto_winding_active.load(std::memory_order_relaxed)){ // Если потокобезопасная переменная == true то продолжаем мотать
         int32_t current_sp_tens_snap = coord_sp_tens;
 
+        if(total_sp_ticks > 0)
+        { // Работа с прогресс баром
+            uint32_t progress = (static_cast<uint32_t>(current_sp_tens_snap) * 100U) / total_sp_ticks;
+            if(progress > 100U) progress = 100U;
+            auto_bar_value.store(static_cast<uint8_t>(progress), std::memory_order_relaxed);
+        }
+
         if(current_sp_tens_snap >= static_cast<int32_t>(total_sp_ticks)) break; // Проверка окончания намотки по достижению заданного числа витков  
 
+        // --- БЛОК ОБРАБОТКИ ПАУЗЫ --- //
+        if(auto_winding_paused.load(std::memory_order_relaxed))
+        {
+            // 1. Останавливаем шпиндель и укладчик
+            motor_x_pwm_stop();
+            current_speed_sp = motor_sp_pwm_set_from_to(current_speed_sp, 0, coef);
+            motor_sp_pwm_stop();
+            motors_disable();
+
+            // 2. Уходим в циклическое ожидание снятия паузы
+            while(auto_winding_paused.load(std::memory_order_relaxed))
+            {
+                if(!auto_winding_active.load(std::memory_order_relaxed)) break; // Если во время паузы решили выйти из автонамотки -- прекращаем цикл
+                vTaskDelay(pdMS_TO_TICKS(10));
+            }
+
+            // 3. Вышли из паузы (возобновляем работу)
+            if(auto_winding_active.load(std::memory_order_relaxed))
+            {
+                motors_enable();
+                current_speed_sp = motor_sp_pwm_set_from_to(current_speed_sp, coef.motor_sp_freq_auto_max, coef);
+                last_sp_tens = coord_sp_tens;
+            }
+            
+            continue; // Возвращаемся в начало основного цикла
+        }
+        
         if(current_sp_tens_snap != last_sp_tens) // Проверяем изменилась ли координата намотки шпинделя
         {
             uint32_t delta_ticks = static_cast<uint32_t>(std::abs(current_sp_tens_snap - last_sp_tens)); // Получаем количество тиков
@@ -600,6 +635,7 @@ int32_t coord_get_sp_full(){
                 motor_x_steps(steps_to_move_x, dynamic_hz_x);            
             }
         }
+
         vTaskDelay(pdMS_TO_TICKS(1));
     }
 
@@ -607,5 +643,6 @@ int32_t coord_get_sp_full(){
     motor_x_pwm_stop(); // Останавливаемся 
     motor_sp_pwm_set_from_to(current_speed_sp, 0, coef);
     motors_disable();
+    if(xAutoWindingTaskHandle != nullptr) xAutoWindingTaskHandle = nullptr;
     vTaskDelete(NULL);
 }
