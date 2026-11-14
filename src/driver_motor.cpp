@@ -499,7 +499,7 @@ int32_t coord_get_sp_full(){
 
     coil_len_start = 0;
     coil_len_end = 100000;
-    coil_turns = 200;
+    //coil_turns = 200;
     
     motors_enable();
 

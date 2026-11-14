@@ -4,7 +4,7 @@
 #define BIND_POS_START 0
 #define BIND_POS_END 1
 
-#define DISPLAY_START_SCREEN SCR_AUTO // Активный экран при загрузке
+#define DISPLAY_START_SCREEN SCR_AUTO_TURNS // Активный экран при загрузке
 
 extern lv_obj_t *led_x;
 extern lv_obj_t *led_y;
@@ -14,6 +14,9 @@ extern ScreenState active_screen; // Экран который активен в
 extern lv_obj_t *label_x_val;
 extern lv_obj_t *label_sp_val;
 extern std::atomic<uint8_t> auto_bar_value; // Значение прогресс бара авто режима намотки  
+extern lv_obj_t *auto_turns_spinbox; // Спинбокс числа витков для авто режима
+extern bool came_from_turns_screen; // Флаг откуда пришли в автонамотку
+extern uint32_t auto_turns; // Витки для ручного ввода
 
 extern bool parameter_editing; // Для редактирвоания спинбоксов
 

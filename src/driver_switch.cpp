@@ -1,5 +1,7 @@
 #include "driver_switch.hpp"
 
+static const char *TAG = "SWITCH";
+
 TaskHandle_t xSwitchTaskHandle = NULL;
 
 volatile bool sw_start_active = false;
@@ -41,27 +43,48 @@ volatile bool sw_limit_active = false;
                         if(active_screen == SCR_HOME && xZeroSearchTaskHandle == nullptr){
                             xTaskCreate(vZeroSearchTask, "ZeroTask", 256, NULL, tskIDLE_PRIORITY + 5, &xZeroSearchTaskHandle);
                         }
-                        else if(active_screen == SCR_AUTO){
+                        else if(active_screen == SCR_AUTO){ // Если в режиме авто нажали ENTER запускаем намотку
+                            came_from_turns_screen = false;
+                            auto_bar_value.store(0, std::memory_order_release);
+                            auto_winding_paused.store(false, std::memory_order_release);
+                            auto_winding_active.store(true, std::memory_order_release);
                             disp_switch_screen(SCR_AUTO_WINDING);
                         }
                         else if(active_screen == SCR_AUTO_WINDING){
                             uint8_t current_progress = auto_bar_value.load(std::memory_order_relaxed);
-                            if(current_progress == 100)
+                            if(current_progress >= 100)
                             { // Если намотка завершена при нажатии START начинаем новую намотку 
                                 display_auto_ui_winding_exit(); // Удаление таймеров обновление указателей
                                 auto_bar_value.store(static_cast<uint8_t>(0), std::memory_order_relaxed); // Обнуление прогресс-бара для ui 
+                            auto_winding_paused.store(false, std::memory_order_release);
+                            auto_winding_active.store(true, std::memory_order_release);
                                 disp_switch_screen(SCR_AUTO_WINDING);
                             }
-                            else // В противном случае ставим на паузу
+                            else // Пауза / Продолжение
                             {
-                                if(!auto_winding_paused.load(std::memory_order_relaxed)){ // Ставим на паузу
-                                    auto_winding_paused.store(true, std::memory_order_release);
-                                    LOG_I("AUTO", "Winding paused by operator");
-                                } else { // Снимаем с паузы
-                                    auto_winding_paused.store(false, std::memory_order_release);
-                                    LOG_I("AUTO", "Winding continued");
-                                }
+                                bool paused = auto_winding_paused.load(std::memory_order_relaxed);
+                                auto_winding_paused.store(!paused, std::memory_order_release);
+                                LOG_I(TAG, paused ? "Winding continued" : "Winding paused by opeator");
                             }
+                        }
+                        else if(active_screen == SCR_AUTO_TURNS)
+                        {
+                            if(auto_turns_spinbox != nullptr)
+                            {
+                                uint32_t val = static_cast<uint32_t>(lv_spinbox_get_value(auto_turns_spinbox));
+                                auto_turns = val;
+                                coil_turns = val;
+
+                                parameter_editing = false;
+                                auto_turns_spinbox = nullptr;
+                                came_from_turns_screen = true;
+
+                                auto_bar_value.store(0, std::memory_order_release);
+                                auto_winding_paused.store(false, std::memory_order_release);
+                                auto_winding_active.store(true, std::memory_order_release);
+                                disp_switch_screen(SCR_AUTO_WINDING);
+                            } 
+                            else LOG_E(TAG, "auto_turns_spinbox == nullptr");
                         }
                     }
                 }
