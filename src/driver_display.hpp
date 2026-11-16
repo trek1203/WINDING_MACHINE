@@ -4,7 +4,7 @@
 #define BIND_POS_START 0
 #define BIND_POS_END 1
 
-#define DISPLAY_START_SCREEN SCR_AUTO_TURNS // Активный экран при загрузке
+#define DISPLAY_START_SCREEN SCR_MAIN_MENU // Активный экран при загрузке
 
 extern lv_obj_t *led_x;
 extern lv_obj_t *led_y;

@@ -2,6 +2,8 @@
 
 static const char *TAG = "SWITCH";
 
+std::atomic<bool> start_button_pressed_flag{false};
+
 TaskHandle_t xSwitchTaskHandle = NULL;
 
 volatile bool sw_start_active = false;
@@ -32,7 +34,7 @@ volatile bool sw_limit_active = false;
             {
                 vTaskDelay(pdMS_TO_TICKS(20));
 
-                if ((GPIOB->IDR & GPIO_IDR_IDR_10) == 0)
+                if ((GPIOB->IDR & GPIO_IDR_IDR_10) == 0U)
                 {
                     if((xCurrentTick - xLastClickTickEnter) > xDebounceDelay)
                     {
@@ -43,48 +45,23 @@ volatile bool sw_limit_active = false;
                         if(active_screen == SCR_HOME && xZeroSearchTaskHandle == nullptr){
                             xTaskCreate(vZeroSearchTask, "ZeroTask", 256, NULL, tskIDLE_PRIORITY + 5, &xZeroSearchTaskHandle);
                         }
-                        else if(active_screen == SCR_AUTO){ // Если в режиме авто нажали ENTER запускаем намотку
-                            came_from_turns_screen = false;
-                            auto_bar_value.store(0, std::memory_order_release);
-                            auto_winding_paused.store(false, std::memory_order_release);
-                            auto_winding_active.store(true, std::memory_order_release);
-                            disp_switch_screen(SCR_AUTO_WINDING);
+                        else if(active_screen == SCR_AUTO || active_screen == SCR_AUTO_TURNS){ // Если в режиме авто нажали ENTER запускаем намотку
+                            start_button_pressed_flag.store(true, std::memory_order_release);
                         }
                         else if(active_screen == SCR_AUTO_WINDING){
-                            uint8_t current_progress = auto_bar_value.load(std::memory_order_relaxed);
-                            if(current_progress >= 100)
-                            { // Если намотка завершена при нажатии START начинаем новую намотку 
-                                display_auto_ui_winding_exit(); // Удаление таймеров обновление указателей
-                                auto_bar_value.store(static_cast<uint8_t>(0), std::memory_order_relaxed); // Обнуление прогресс-бара для ui 
-                            auto_winding_paused.store(false, std::memory_order_release);
-                            auto_winding_active.store(true, std::memory_order_release);
-                                disp_switch_screen(SCR_AUTO_WINDING);
+                            const uint8_t current_progress = auto_bar_value.load(std::memory_order_relaxed);
+                            const bool is_running = auto_winding_active.load(std::memory_order_acquire);
+                            if(current_progress >= 100 && !is_running && xAutoWindingTaskHandle == nullptr)
+                            { 
+                                // Намотка завершена — просим vDisplayTask перезапустить экран и намотку
+                                start_button_pressed_flag.store(true, std::memory_order_release);
                             }
-                            else // Пауза / Продолжение
+                            else if(is_running && current_progress < 100U)// Пауза / Продолжение
                             {
-                                bool paused = auto_winding_paused.load(std::memory_order_relaxed);
+                                const bool paused = auto_winding_paused.load(std::memory_order_relaxed);
                                 auto_winding_paused.store(!paused, std::memory_order_release);
-                                LOG_I(TAG, paused ? "Winding continued" : "Winding paused by opeator");
+                                LOG_I(TAG, paused ? "Winding continued" : "Winding paused by operator");
                             }
-                        }
-                        else if(active_screen == SCR_AUTO_TURNS)
-                        {
-                            if(auto_turns_spinbox != nullptr)
-                            {
-                                uint32_t val = static_cast<uint32_t>(lv_spinbox_get_value(auto_turns_spinbox));
-                                auto_turns = val;
-                                coil_turns = val;
-
-                                parameter_editing = false;
-                                auto_turns_spinbox = nullptr;
-                                came_from_turns_screen = true;
-
-                                auto_bar_value.store(0, std::memory_order_release);
-                                auto_winding_paused.store(false, std::memory_order_release);
-                                auto_winding_active.store(true, std::memory_order_release);
-                                disp_switch_screen(SCR_AUTO_WINDING);
-                            } 
-                            else LOG_E(TAG, "auto_turns_spinbox == nullptr");
                         }
                     }
                 }

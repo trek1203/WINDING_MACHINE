@@ -29,6 +29,9 @@ static void action_button_cb(lv_event_t *e)
             flash_read_latest(sys_cfg);
             sys_cfg.active_coil_idx = idx;
             coef = sys_cfg.coef;
+            coil_len_end = sys_cfg.coils[sys_cfg.active_coil_idx].pos_end_x_steps; 
+            coil_len_start = sys_cfg.coils[sys_cfg.active_coil_idx].pos_start_x_steps;
+            coil_turns = sys_cfg.coils[sys_cfg.active_coil_idx].target_turns;
             LOG_I(TAG, "Slot %ld activated", idx + 1);
         } else if (action == 2) { // Сохранить
             sys_cfg.coils[idx].pos_end_x_steps = coil_len_end; // Координата конца намотки

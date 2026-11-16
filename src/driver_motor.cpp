@@ -468,6 +468,95 @@ extern "C"{
     }
 }
 
+bool move_x_to_start_pos(int32_t start_x, int32_t end_x, const coefficients_t &cfg) noexcept
+{
+    int32_t current_x = coord_get_x();
+    if (current_x == start_x) {
+        return true;
+    }
+
+    // Определяем, в какую сторону пойдет первый рабочий проход намотки
+    const bool first_pass_left = (end_x > start_x);
+    const int32_t backlash = static_cast<int32_t>(cfg.motor_x_backlash_steps);
+
+    // Если мы подъезжаем к start_x со стороны рабочей зоны (противоположно первому проходу),
+    // делаем перебег за start_x на величину люфта, чтобы зайти в точку старта в рабочем направлении
+    const bool approach_from_work_zone = first_pass_left ? (current_x > start_x) : (current_x < start_x);
+    const int32_t target_1 = (approach_from_work_zone && backlash > 0)
+                                 ? (first_pass_left ? (start_x - backlash) : (start_x + backlash))
+                                 : start_x;
+
+    // Лямбда для безопасного линейного переезда в конкретную точку
+    auto drive_to = [&cfg](int32_t dest_x) noexcept -> bool {
+        int32_t pos = coord_get_x();
+        if (pos == dest_x) {
+            return true;
+        }
+
+        const bool move_left = (dest_x > pos); // motor_x_dir_left() -> TIM5 считает вверх (+)
+        if (move_left) {
+            motor_x_dir_left();
+        } else {
+            motor_x_dir_right();
+        }
+
+        const uint32_t min_hz = cfg.motor_x_freq_auto_min;
+        const uint32_t max_hz = cfg.motor_x_freq_auto_max;
+        const uint32_t accel = (cfg.motor_x_acceleration_rate > 0U) ? cfg.motor_x_acceleration_rate : 10U;
+        uint32_t current_hz = min_hz;
+
+        motor_x_pwm_set(current_hz);
+
+        while (true) {
+            // Защита от наезда на концевик или отмены намотки
+            if (!auto_winding_active.load(std::memory_order_acquire)) {
+                motor_x_pwm_stop();
+                return false;
+            }
+
+            pos = coord_get_x();
+            const int32_t dist_left = move_left ? (dest_x - pos) : (pos - dest_x);
+
+            // Проверка достижения или минимального перелета цели (<= 0 вместо !=)
+            if (dist_left <= 0) {
+                motor_x_pwm_stop();
+                return true;
+            }
+
+            // Трапецеидальный профиль скорости (разгон и торможение у цели)
+            uint32_t target_hz = max_hz;
+            if (dist_left < RAMP_ZONE_STEPS) {
+                const uint32_t span = (max_hz > min_hz) ? (max_hz - min_hz) : 0U;
+                target_hz = min_hz + ((span * static_cast<uint32_t>(dist_left)) / static_cast<uint32_t>(RAMP_ZONE_STEPS));
+            }
+
+            if (current_hz < target_hz) {
+                current_hz = ((target_hz - current_hz) > accel) ? (current_hz + accel) : target_hz;
+            } else if (current_hz > target_hz) {
+                current_hz = ((current_hz - target_hz) > accel) ? (current_hz - accel) : target_hz;
+            }
+
+            motor_x_pwm_set(current_hz);
+            vTaskDelay(pdMS_TO_TICKS(1));
+        }
+    };
+
+    // Этап 1: Едем в точку старта (или в точку перебега за старт)
+    if (!drive_to(target_1)) {
+        return false;
+    }
+
+    // Этап 2: Если был перебег для выборки люфта — возвращаемся точно в start_x
+    if (target_1 != start_x) {
+        vTaskDelay(pdMS_TO_TICKS(20)); // Пауза для стабилизации механики перед реверсом
+        if (!drive_to(start_x)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 [[maybe_unused]] void vCoordTestTask(void *pvParameters){
     (void)pvParameters;
     LOG_I("Coord", "Task started");
@@ -497,14 +586,29 @@ int32_t coord_get_sp_full(){
 {
     (void)pvParamaters;
 
-    coil_len_start = 0;
-    coil_len_end = 100000;
-    //coil_turns = 200;
+    if (coil_turns <= 0 || coil_len_start == coil_len_end) {
+        auto_bar_value.store(static_cast<uint8_t>(100), std::memory_order_relaxed);
+        auto_winding_active.store(false, std::memory_order_release);
+        xAutoWindingTaskHandle = nullptr;
+        vTaskDelete(nullptr);
+        return;
+    }
     
     motors_enable();
 
     //uint32_t current_speed_x = 0;
     uint32_t current_speed_sp = 0;
+
+    if(coord_get_x() > coil_len_end || coord_get_x() < coil_len_start){ // Если мы не в пределах катушки выезжаем в ее начало
+        if (!move_x_to_start_pos(coil_len_start, coil_len_end, coef)) {
+            motor_x_pwm_stop();
+            motors_disable();
+            auto_winding_active.store(false, std::memory_order_release);
+            xAutoWindingTaskHandle = nullptr;
+            vTaskDelete(nullptr);
+            return;
+        }
+    }
     
     coord_sp_tens = 0; // Обнуляем шпиндель
     coord_sp_full_turns = 0;
@@ -545,8 +649,10 @@ int32_t coord_get_sp_full(){
 
         if(total_sp_ticks > 0)
         { // Работа с прогресс баром
-            uint32_t progress = (static_cast<uint32_t>(current_sp_tens_snap) * 100U) / total_sp_ticks;
-            if(progress > 100U) progress = 100U;
+            uint32_t progress = (static_cast<uint32_t>(current_sp_tens_snap > 0 ? current_sp_tens_snap : 0) * 100U) / total_sp_ticks;
+            if(progress > 100U){
+                progress = 99U; // Для избежания гонок и завершения цикла
+            }
             auto_bar_value.store(static_cast<uint8_t>(progress), std::memory_order_relaxed);
         }
 
@@ -638,11 +744,11 @@ int32_t coord_get_sp_full(){
 
         vTaskDelay(pdMS_TO_TICKS(1));
     }
-
     auto_winding_active.store(false, std::memory_order_release); // Запрещаем работу цикла автонамотки
     motor_x_pwm_stop(); // Останавливаемся 
     motor_sp_pwm_set_from_to(current_speed_sp, 0, coef);
     motors_disable();
     if(xAutoWindingTaskHandle != nullptr) xAutoWindingTaskHandle = nullptr;
+    auto_bar_value.store(100U, std::memory_order_release); // Только теперь разрешаем UI считать намотку завершенной!
     vTaskDelete(NULL);
 }

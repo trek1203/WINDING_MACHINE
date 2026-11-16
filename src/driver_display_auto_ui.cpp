@@ -190,7 +190,11 @@ void display_auto_ui_winding()
 
     //LOG_I(TAG, "5");
     
-    xTaskCreate(vAutoWindingTask, "AUTO", 1024, NULL, 5, &xAutoWindingTaskHandle);
+    if (xAutoWindingTaskHandle == nullptr) {
+        xTaskCreate(vAutoWindingTask, "AUTO", 512, nullptr, 5, &xAutoWindingTaskHandle);
+    } else {
+        LOG_E(TAG, "Cannot start: previous AUTO task still alive");
+    }
 }
 
 static void spinbox_cb(lv_event_t *e) // Коллбэк спинбокса ввода количества витков

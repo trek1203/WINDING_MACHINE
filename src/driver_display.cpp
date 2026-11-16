@@ -42,6 +42,50 @@ void disp_init()
     lv_indev_set_group(joystick_indev, widget_group);
 }
 
+void process_start_button_ui() noexcept
+{
+    // Атомарно забираем флаг: если он был false, сразу выходим
+    if (!start_button_pressed_flag.exchange(false, std::memory_order_acq_rel)) {
+        return;
+    }
+
+    if (active_screen == SCR_AUTO) {
+        came_from_turns_screen = false;
+        auto_bar_value.store(0U, std::memory_order_release);
+        auto_winding_paused.store(false, std::memory_order_release);
+        auto_winding_active.store(true, std::memory_order_release);
+        disp_switch_screen(SCR_AUTO_WINDING);
+    }
+    else if (active_screen == SCR_AUTO_TURNS) {
+        if (auto_turns_spinbox != nullptr) {
+            const uint32_t val = static_cast<uint32_t>(lv_spinbox_get_value(auto_turns_spinbox));
+            auto_turns = val;
+            coil_turns = static_cast<int32_t>(val);
+
+            parameter_editing = false;
+            auto_turns_spinbox = nullptr;
+            came_from_turns_screen = true;
+
+            auto_bar_value.store(0U, std::memory_order_release);
+            auto_winding_paused.store(false, std::memory_order_release);
+            auto_winding_active.store(true, std::memory_order_release);
+            disp_switch_screen(SCR_AUTO_WINDING);
+        } else {
+            LOG_E("DISP", "auto_turns_spinbox == nullptr");
+        }
+    }
+    else if (active_screen == SCR_AUTO_WINDING) {
+        const uint8_t current_progress = auto_bar_value.load(std::memory_order_relaxed);
+        if (current_progress >= 100U) {
+            display_auto_ui_winding_exit();
+            auto_bar_value.store(0U, std::memory_order_release);
+            auto_winding_paused.store(false, std::memory_order_release);
+            auto_winding_active.store(true, std::memory_order_release);
+            disp_switch_screen(SCR_AUTO_WINDING);
+        }
+    }
+}
+
 void vDisplayTask(void *pvParameters) {
     (void)pvParameters;
 
@@ -54,6 +98,8 @@ void vDisplayTask(void *pvParameters) {
     const TickType_t xPeriodTicks = pdMS_TO_TICKS(16);   
     
     while(1) {
+        process_start_button_ui(); // Обработка кнопки START
+
         lv_tick_inc(16);
         lv_timer_handler();
         vTaskDelayUntil(&xLastWakeTime, xPeriodTicks);
