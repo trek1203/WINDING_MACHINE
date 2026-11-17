@@ -1,6 +1,6 @@
 #include "driver_motor.hpp"
 
-static const char* TAG = "MOTOR";
+[[maybe_unused]] static const char* TAG = "MOTOR";
 
 TaskHandle_t xMotorsManuTaskHandle = nullptr;
 TaskHandle_t xZeroSearchTaskHandle = nullptr;
@@ -582,173 +582,312 @@ int32_t coord_get_sp_full(){
     return coord_sp_tens / 10;
 }
 
-[[maybe_unused]] void vAutoWindingTask(void* pvParamaters)
+namespace {
+
+// Плавное изменение частоты шпинделя с S-профилем (уменьшенное ускорение в нижней четверти скоростей)
+// Плавное изменение частоты шпинделя с S-профилем (уменьшенное ускорение для защиты тонкого провода)
+uint32_t step_sp_smooth(uint32_t current_hz, uint32_t target_hz, const coefficients_t &cfg, uint32_t dt_ms) noexcept
 {
-    (void)pvParamaters;
+    const uint32_t min_hz = (cfg.motor_sp_freq_auto_min > 0U) ? cfg.motor_sp_freq_auto_min : 100U;
+    const uint32_t max_hz = (cfg.motor_sp_freq_auto_max >= min_hz) ? cfg.motor_sp_freq_auto_max : min_hz;
+
+    if (target_hz > 0U) {
+        if (target_hz > max_hz) {
+            target_hz = max_hz;
+        }
+        if (target_hz < min_hz) {
+            target_hz = min_hz;
+        }
+    }
+
+    if (current_hz == target_hz) {
+        return current_hz;
+    }
+
+    if (dt_ms == 0U) {
+        dt_ms = 1U;
+    }
+
+    constexpr uint32_t AUTO_SP_ACCEL_DIV = 10U; // Делитель ускорения для плавного старта/стопа (подберите 4U..10U)
+    const uint32_t raw_accel = (cfg.motor_sp_acceleration_rate > 0U) ? cfg.motor_sp_acceleration_rate : 5U;
+    const uint32_t base_accel = (raw_accel > AUTO_SP_ACCEL_DIV) ? (raw_accel / AUTO_SP_ACCEL_DIV) : 1U;
+
+    // В первой половине диапазона скоростей дополнительно снижаем ускорение в 3 раза (S-кривая)
+    const uint32_t soft_zone = min_hz + ((max_hz - min_hz) >> 1U);
+    const uint32_t effective_accel = (current_hz < soft_zone)
+                                         ? ((base_accel > 3U) ? (base_accel / 3U) : 1U)
+                                         : base_accel;
+
+    const uint32_t step = effective_accel * dt_ms;
+
+    if (current_hz < target_hz) {
+        if (current_hz < min_hz) {
+            current_hz = min_hz;
+        } else {
+            const uint32_t diff = target_hz - current_hz;
+            current_hz += (diff > step) ? step : diff;
+        }
+    } else {
+        const uint32_t diff = current_hz - target_hz;
+        current_hz -= (diff > step) ? step : diff;
+        if (target_hz == 0U && current_hz < min_hz) {
+            current_hz = 0U;
+        }
+    }
+
+    motor_sp_pwm_set(current_hz);
+    return current_hz;
+}
+
+
+// Блокирующий мягкий разгон или останов шпинделя (для старта, паузы и финиша)
+uint32_t ramp_sp_smooth_blocking(uint32_t current_hz, uint32_t target_hz, const coefficients_t &cfg) noexcept
+{
+    while (current_hz != target_hz) {
+        current_hz = step_sp_smooth(current_hz, target_hz, cfg, 1U);
+        vTaskDelay(pdMS_TO_TICKS(1));
+    }
+    return current_hz;
+}
+
+struct AutoWindingGuard {
+    uint32_t &sp_speed_ref;
+    bool mark_finished_100;
+
+    explicit AutoWindingGuard(uint32_t &speed_ref) noexcept
+        : sp_speed_ref(speed_ref), mark_finished_100(false) {}
+
+    ~AutoWindingGuard() noexcept {
+        motor_x_pwm_stop();
+        if (sp_speed_ref > 0U) {
+            ramp_sp_smooth_blocking(sp_speed_ref, 0U, coef); // Мягкий S-стоп шпинделя
+        }
+        motor_sp_pwm_stop();
+        motors_disable();
+
+        auto_winding_active.store(false, std::memory_order_release);
+        auto_winding_paused.store(false, std::memory_order_release);
+        xAutoWindingTaskHandle = nullptr;
+
+        if (mark_finished_100) {
+            auto_bar_value.store(100U, std::memory_order_release);
+        }
+    }
+
+    AutoWindingGuard(const AutoWindingGuard &) = delete;
+    AutoWindingGuard &operator=(const AutoWindingGuard &) = delete;
+};
+
+void run_auto_winding_cycle() noexcept
+{
+    uint32_t current_hz_x = 0U;
+    TickType_t last_accel_tick = xTaskGetTickCount();
+    uint32_t current_speed_sp = 0U;
+    AutoWindingGuard guard(current_speed_sp);
 
     if (coil_turns <= 0 || coil_len_start == coil_len_end) {
-        auto_bar_value.store(static_cast<uint8_t>(100), std::memory_order_relaxed);
-        auto_winding_active.store(false, std::memory_order_release);
-        xAutoWindingTaskHandle = nullptr;
-        vTaskDelete(nullptr);
+        guard.mark_finished_100 = true;
         return;
     }
-    
+
     motors_enable();
 
-    //uint32_t current_speed_x = 0;
-    uint32_t current_speed_sp = 0;
-
-    if(coord_get_x() > coil_len_end || coord_get_x() < coil_len_start){ // Если мы не в пределах катушки выезжаем в ее начало
+    // Выезд в начальную точку катушки (если находимся вне границ)
+    if (coord_get_x() > coil_len_end || coord_get_x() < coil_len_start) {
         if (!move_x_to_start_pos(coil_len_start, coil_len_end, coef)) {
-            motor_x_pwm_stop();
-            motors_disable();
-            auto_winding_active.store(false, std::memory_order_release);
-            xAutoWindingTaskHandle = nullptr;
-            vTaskDelete(nullptr);
             return;
         }
     }
-    
-    coord_sp_tens = 0; // Обнуляем шпиндель
+
+    coord_sp_tens = 0;
     coord_sp_full_turns = 0;
 
-    uint32_t total_x_steps = std::abs(static_cast<long>(coil_len_end - coil_len_start)); // Количество шагов на поверхность намотки 
-    LOG_I(TAG, "Steps x: %u", total_x_steps);
-    uint32_t total_sp_ticks = coil_turns * 10; // Количество шагов чтобы выполнить нужное кол-во оборотов шпинделя
-    LOG_I(TAG, "Ticks sp: %u", total_sp_ticks);
+    const int32_t span_x = coil_len_end - coil_len_start;
+    const uint32_t total_x_steps = static_cast<uint32_t>(span_x < 0 ? -span_x : span_x);
+    const uint32_t total_sp_ticks = static_cast<uint32_t>(coil_turns) * 10U;
 
-    // 64 битный шаг фазы. Вычисляем скольок шагов Х приходится на тик шпинделя
-    uint64_t phase_increment = (((static_cast<uint64_t>(total_x_steps)) << 32) / total_sp_ticks);
-    uint64_t phase_accumulator = 0; // Аккумулятор накапливающий дробные части шагов
+    const uint64_t phase_increment = ((static_cast<uint64_t>(total_x_steps) << 32U) / total_sp_ticks);
+    uint64_t phase_accumulator = 0ULL;
 
     int32_t last_sp_tens = coord_sp_tens;
-    bool moving_forward = (coil_len_end > coil_len_start); // Определяем направление координат намотки 
+    bool moving_forward = (coil_len_end > coil_len_start);
 
-    if(moving_forward) motor_x_dir_left(); else motor_x_dir_right(); // Выставляем направления моторов
+    if (moving_forward) {
+        motor_x_dir_left();
+    } else {
+        motor_x_dir_right();
+    }
     motor_sp_dir_anticlockwise();
 
-     // Рассчитываем идеальную синхронную частоту шагов укладчика под текущую скорость шпинделя
-    // Частота_Х = Частота_SP * (Шаги_Х / Тики_SP)
-    uint32_t sync_hz_x = static_cast<uint32_t>((static_cast<uint64_t>(coef.motor_sp_freq_auto_max) * total_x_steps) / total_sp_ticks);
-    if (sync_hz_x > coef.motor_x_freq_auto_max) sync_hz_x = coef.motor_x_freq_auto_max;
-    if (sync_hz_x < coef.motor_x_freq_auto_min) sync_hz_x = coef.motor_x_freq_auto_min;
-
-    // Базовая (максимальная) рабочая частота синхронизации X
-    uint32_t base_sync_hz_x = static_cast<uint32_t>((static_cast<uint64_t>(coef.motor_sp_freq_auto_max) * total_x_steps) / total_sp_ticks);
-    if (base_sync_hz_x > coef.motor_x_freq_auto_max) base_sync_hz_x = coef.motor_x_freq_auto_max;
-    
-    auto_winding_active.store(true, std::memory_order_release); // Разрешаем работу цикла
-
-    if(auto_winding_active.load(std::memory_order_relaxed)) { // Включаем шпиндель если разрешена работа
-        current_speed_sp = motor_sp_pwm_set_from_to(current_speed_sp, coef.motor_sp_freq_auto_max, coef); // Разгон шпинделя
+    uint32_t base_sync_hz_x = static_cast<uint32_t>(
+        (static_cast<uint64_t>(coef.motor_sp_freq_auto_max) * total_x_steps) / total_sp_ticks);
+    if (base_sync_hz_x > coef.motor_x_freq_auto_max) {
+        base_sync_hz_x = coef.motor_x_freq_auto_max;
+    }
+    if (base_sync_hz_x < coef.motor_x_freq_auto_min) {
+        base_sync_hz_x = coef.motor_x_freq_auto_min;
     }
 
-    while(auto_winding_active.load(std::memory_order_relaxed)){ // Если потокобезопасная переменная == true то продолжаем мотать
-        int32_t current_sp_tens_snap = coord_sp_tens;
+    const uint32_t accel_x = (coef.motor_x_acceleration_rate > 0U) ? coef.motor_x_acceleration_rate : 10U;
+    constexpr int32_t FINISH_DECEL_TICKS = 15; // За 1.5 оборота до конца начинаем торможение SP
+    bool is_finishing = false;                 // Флаг фазы плавного торможения перед финишем
 
-        if(total_sp_ticks > 0)
-        { // Работа с прогресс баром
-            uint32_t progress = (static_cast<uint32_t>(current_sp_tens_snap > 0 ? current_sp_tens_snap : 0) * 100U) / total_sp_ticks;
-            if(progress > 100U){
-                progress = 99U; // Для избежания гонок и завершения цикла
-            }
-            auto_bar_value.store(static_cast<uint8_t>(progress), std::memory_order_relaxed);
+    auto_winding_active.store(true, std::memory_order_release);
+    TickType_t last_sp_tick = xTaskGetTickCount();
+
+    while (auto_winding_active.load(std::memory_order_acquire)) {
+        const TickType_t now_loop_tick = xTaskGetTickCount();
+        const uint32_t sp_dt_ms = static_cast<uint32_t>(now_loop_tick - last_sp_tick) * portTICK_PERIOD_MS;
+        last_sp_tick = now_loop_tick;
+
+        const int32_t current_sp_tens_snap = coord_sp_tens;
+
+        uint32_t progress = (static_cast<uint32_t>(current_sp_tens_snap > 0 ? current_sp_tens_snap : 0) * 100U) / total_sp_ticks;
+        if (progress >= 100U) {
+            progress = 99U;
         }
+        auto_bar_value.store(static_cast<uint8_t>(progress), std::memory_order_relaxed);
 
-        if(current_sp_tens_snap >= static_cast<int32_t>(total_sp_ticks)) break; // Проверка окончания намотки по достижению заданного числа витков  
-
-        // --- БЛОК ОБРАБОТКИ ПАУЗЫ --- //
-        if(auto_winding_paused.load(std::memory_order_relaxed))
-        {
-            // 1. Останавливаем шпиндель и укладчик
+        // --- ОБРАБОТКА ПАУЗЫ ---
+        if (auto_winding_paused.load(std::memory_order_acquire)) {
             motor_x_pwm_stop();
-            current_speed_sp = motor_sp_pwm_set_from_to(current_speed_sp, 0, coef);
+            current_hz_x = 0U;
+            current_speed_sp = ramp_sp_smooth_blocking(current_speed_sp, 0U, coef);
             motor_sp_pwm_stop();
             motors_disable();
 
-            // 2. Уходим в циклическое ожидание снятия паузы
-            while(auto_winding_paused.load(std::memory_order_relaxed))
-            {
-                if(!auto_winding_active.load(std::memory_order_relaxed)) break; // Если во время паузы решили выйти из автонамотки -- прекращаем цикл
+            while (auto_winding_paused.load(std::memory_order_acquire)) {
+                if (!auto_winding_active.load(std::memory_order_acquire)) {
+                    break;
+                }
                 vTaskDelay(pdMS_TO_TICKS(10));
             }
 
-            // 3. Вышли из паузы (возобновляем работу)
-            if(auto_winding_active.load(std::memory_order_relaxed))
-            {
+            if (auto_winding_active.load(std::memory_order_acquire)) {
                 motors_enable();
-                current_speed_sp = motor_sp_pwm_set_from_to(current_speed_sp, coef.motor_sp_freq_auto_max, coef);
+                current_hz_x = 0U;
+                current_speed_sp = 0U;
                 last_sp_tens = coord_sp_tens;
+                last_sp_tick = xTaskGetTickCount();
             }
-            
-            continue; // Возвращаемся в начало основного цикла
+            continue;
         }
-        
-        if(current_sp_tens_snap != last_sp_tens) // Проверяем изменилась ли координата намотки шпинделя
-        {
-            uint32_t delta_ticks = static_cast<uint32_t>(std::abs(current_sp_tens_snap - last_sp_tens)); // Получаем количество тиков
+
+        // --- УПРАВЛЕНИЕ СКОРОСТЬЮ ШПИНДЕЛЯ (РАЗГОН И ТОРМОЖЕНИЕ ДО ПОЛНОГО СТОПА ВНУТРИ ЦИКЛА) ---
+        const int32_t ticks_left = static_cast<int32_t>(total_sp_ticks) - current_sp_tens_snap;
+        uint32_t desired_sp_hz = coef.motor_sp_freq_auto_max;
+
+        if (ticks_left <= 0 || is_finishing) {
+            // Дошли до заданных витков — плавно гасим SP до 0, пока X продолжает дорабатывать остаток!
+            is_finishing = true;
+            desired_sp_hz = 0U;
+        } else if (ticks_left <= FINISH_DECEL_TICKS) {
+            const uint32_t sp_span = (coef.motor_sp_freq_auto_max > coef.motor_sp_freq_auto_min)
+                                         ? (coef.motor_sp_freq_auto_max - coef.motor_sp_freq_auto_min)
+                                         : 0U;
+            desired_sp_hz = coef.motor_sp_freq_auto_min +
+                            ((sp_span * static_cast<uint32_t>(ticks_left)) / static_cast<uint32_t>(FINISH_DECEL_TICKS));
+        }
+
+        current_speed_sp = step_sp_smooth(current_speed_sp, desired_sp_hz, coef, sp_dt_ms);
+
+        // Выходим из цикла ТОЛЬКО когда шпиндель полностью остановился (0 Гц)
+        if (is_finishing && current_speed_sp == 0U) {
+            motor_x_pwm_stop();
+            guard.mark_finished_100 = true;
+            break;
+        }
+
+        // --- СИНХРОНИЗАЦИЯ ОСИ X (МАСШТАБИРУЕТСЯ ОТ РЕАЛЬНОЙ СКОРОСТИ ШПИНДЕЛЯ) ---
+        if (current_sp_tens_snap != last_sp_tens) {
+            const int32_t diff_ticks = current_sp_tens_snap - last_sp_tens;
+            const uint32_t delta_ticks = static_cast<uint32_t>(diff_ticks < 0 ? -diff_ticks : diff_ticks);
             last_sp_tens = current_sp_tens_snap;
 
-            // --- ЯДРО ЦИФРОВОГО РЕДУКТОРА (АККУМУЛЯТОР) --- //
-            phase_accumulator += phase_increment * delta_ticks; // Вычисляем сколько шагов Х надо сделать
-            uint32_t steps_to_move_x = static_cast<uint32_t>(phase_accumulator >> 32);
-            phase_accumulator &= 0xFFFFFFFFU; // Сброс целой части
+            phase_accumulator += phase_increment * delta_ticks;
+            const uint32_t steps_to_move_x = static_cast<uint32_t>(phase_accumulator >> 32U);
+            phase_accumulator &= 0xFFFFFFFFULL;
 
-            if(steps_to_move_x > 0) // Если еще есть куда ехать
-            {
+            if (steps_to_move_x > 0U) {
                 int32_t current_x = coord_get_x();
-                uint32_t dynamic_hz_x = base_sync_hz_x;
 
-                // --- Вычисление дистанции до рампы торможения --- //
-                int32_t distance_to_edge = 0;
-                if(moving_forward){
-                    distance_to_edge = coil_len_end - current_x;
-                } else {
-                    distance_to_edge = current_x - coil_len_start;
+                // Пропорциональная рабочая частота X под текущую скорость шпинделя (убирает "музыку" при разгоне!)
+                const uint32_t sp_max = (coef.motor_sp_freq_auto_max > 0U) ? coef.motor_sp_freq_auto_max : 1U;
+                uint32_t scaled_base_hz_x = static_cast<uint32_t>(
+                    (static_cast<uint64_t>(base_sync_hz_x) * current_speed_sp) / sp_max);
+                if (scaled_base_hz_x < coef.motor_x_freq_auto_min) {
+                    scaled_base_hz_x = coef.motor_x_freq_auto_min;
                 }
 
-                // Если вошли в зону рампы плавно тормозим
-                if(distance_to_edge <= RAMP_ZONE_STEPS && distance_to_edge > 0){
-                    // Линейная интерполяция частоты от base_sync_hz_x до motor_x_freq_auto_min
-                    uint32_t hz_range = base_sync_hz_x - coef.motor_x_freq_auto_min;
-                    dynamic_hz_x = coef.motor_x_freq_auto_min + ((hz_range * distance_to_edge) / RAMP_ZONE_STEPS);
+                uint32_t target_hz_x = scaled_base_hz_x;
+                int32_t distance_to_edge = moving_forward ? (coil_len_end - current_x) : (current_x - coil_len_start);
+                const uint32_t hz_range = (scaled_base_hz_x > coef.motor_x_freq_auto_min)
+                                              ? (scaled_base_hz_x - coef.motor_x_freq_auto_min)
+                                              : 0U;
+
+                if (distance_to_edge <= RAMP_ZONE_STEPS && distance_to_edge > 0) {
+                    target_hz_x = coef.motor_x_freq_auto_min +
+                                  ((hz_range * static_cast<uint32_t>(distance_to_edge)) / static_cast<uint32_t>(RAMP_ZONE_STEPS));
                 }
 
-                if((moving_forward && (current_x >= coil_len_end)) || (!moving_forward && (current_x <= coil_len_start))) // ДОСТИГНУТ КРАЙ. Делаем разворот каретки
-                {
+                if ((moving_forward && (current_x >= coil_len_end)) ||
+                    (!moving_forward && (current_x <= coil_len_start))) {
                     motor_x_pwm_stop();
-                    motor_x_backlash_steps(coef); // Выбираем люфт
+                    motor_x_backlash_steps(coef);
+                    current_hz_x = 0U;
                     moving_forward = !moving_forward;
-
-                    // Пересчитываем дистанцию заново для корректного старта рампы разгона
                     current_x = coord_get_x();
                     distance_to_edge = moving_forward ? (coil_len_end - current_x) : (current_x - coil_len_start);
-                    dynamic_hz_x = coef.motor_x_freq_auto_min;
+                    target_hz_x = coef.motor_x_freq_auto_min;
                 }
-                // Если мы только что развернулись и отъезжаем от края — плавно разгоняемся
-                int32_t distance_from_start_edge = total_x_steps - distance_to_edge;
+
+                const int32_t distance_from_start_edge = static_cast<int32_t>(total_x_steps) - distance_to_edge;
                 if (distance_from_start_edge <= RAMP_ZONE_STEPS && distance_from_start_edge > 0) {
-                    uint32_t hz_range = base_sync_hz_x - coef.motor_x_freq_auto_min;
-                    dynamic_hz_x = coef.motor_x_freq_auto_min + ((hz_range * distance_from_start_edge) / RAMP_ZONE_STEPS);
+                    target_hz_x = coef.motor_x_freq_auto_min +
+                                  ((hz_range * static_cast<uint32_t>(distance_from_start_edge)) / static_cast<uint32_t>(RAMP_ZONE_STEPS));
                 }
 
-                // Защитная проверка лимитов частоты перед отправкой в таймер
-                if (dynamic_hz_x < coef.motor_x_freq_auto_min) dynamic_hz_x = coef.motor_x_freq_auto_min;
-                if (dynamic_hz_x > base_sync_hz_x) dynamic_hz_x = base_sync_hz_x;
+                if (target_hz_x < coef.motor_x_freq_auto_min) {
+                    target_hz_x = coef.motor_x_freq_auto_min;
+                }
+                if (target_hz_x > scaled_base_hz_x) {
+                    target_hz_x = scaled_base_hz_x;
+                }
 
-                // Выдаем шаги на динамически рассчитанной «гладкой» частоте
-                motor_x_steps(steps_to_move_x, dynamic_hz_x);            
+                const TickType_t now_tick = xTaskGetTickCount();
+                if (current_hz_x < coef.motor_x_freq_auto_min) {
+                    current_hz_x = coef.motor_x_freq_auto_min;
+                    last_accel_tick = now_tick;
+                } else if (current_hz_x < target_hz_x) {
+                    uint32_t dt_ms = static_cast<uint32_t>(now_tick - last_accel_tick) * portTICK_PERIOD_MS;
+                    if (dt_ms == 0U) {
+                        dt_ms = 1U;
+                    }
+                    last_accel_tick = now_tick;
+
+                    const uint32_t accel_step = accel_x * dt_ms;
+                    const uint32_t diff_hz = target_hz_x - current_hz_x;
+                    current_hz_x += (diff_hz > accel_step) ? accel_step : diff_hz;
+                } else {
+                    current_hz_x = target_hz_x;
+                    last_accel_tick = now_tick;
+                }
+
+                motor_x_steps(steps_to_move_x, current_hz_x);
             }
         }
 
         vTaskDelay(pdMS_TO_TICKS(1));
     }
-    auto_winding_active.store(false, std::memory_order_release); // Запрещаем работу цикла автонамотки
-    motor_x_pwm_stop(); // Останавливаемся 
-    motor_sp_pwm_set_from_to(current_speed_sp, 0, coef);
-    motors_disable();
-    if(xAutoWindingTaskHandle != nullptr) xAutoWindingTaskHandle = nullptr;
-    auto_bar_value.store(100U, std::memory_order_release); // Только теперь разрешаем UI считать намотку завершенной!
-    vTaskDelete(NULL);
+}
+
+
+
+} // namespace
+
+[[maybe_unused]] void vAutoWindingTask(void *ctx)
+{
+    (void)ctx;
+    run_auto_winding_cycle();
+    vTaskDelete(nullptr);
 }
