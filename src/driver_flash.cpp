@@ -93,6 +93,8 @@ static bool flash_lock(){
 static bool flash_erase_sector7(){
     if (!flash_wait_ready()) return false; 
 
+    taskENTER_CRITICAL(); // Запрещаем прерывания FreeRTOS на время стирания
+
     uint32_t acr_backup = FLASH->ACR;
     FLASH->ACR &= ~(FLASH_ACR_ICEN | FLASH_ACR_DCEN | FLASH_ACR_PRFTEN); // Блокируем кэши во время операций с flash
 
@@ -113,6 +115,8 @@ static bool flash_erase_sector7(){
     FLASH->CR &= ~(FLASH_CR_SER | FLASH_CR_SNB);
 
     FLASH->ACR = acr_backup;
+
+    taskEXIT_CRITICAL(); // Возвращаем прерывания
     return result;
 }
 
@@ -196,7 +200,7 @@ bool flash_write_next(const system_settings_t &cfg)
         target_write_addr = SECTOR_START_ADDR;
     }
 
-    // Подготовка пакета
+    // Подготовка пакета в RAM
     NvsRecord local_record{};
     local_record.magic = FLASH_MAGIC_MARKER;
     memcpy(&local_record.payload, &cfg, sizeof(system_settings_t));
@@ -205,6 +209,8 @@ bool flash_write_next(const system_settings_t &cfg)
     // Запись
     flash_unlock();
     if(!flash_wait_ready()) { flash_lock(); LOG_E(TAG, "Write ERROR unlock"); return false; }
+
+    taskENTER_CRITICAL(); // Запрещаем прерывания RTOS
 
     uint32_t acr_backup = FLASH->ACR;
     FLASH->ACR &= ~(FLASH_ACR_ICEN | FLASH_ACR_DCEN | FLASH_ACR_PRFTEN); // Блокируем кэши во время операций с flash
@@ -220,9 +226,9 @@ bool flash_write_next(const system_settings_t &cfg)
     bool write_success = true;
     for (uint32_t i = 0; i < total_words; ++i) {
         dest_ptr[i] = src_ptr[i]; 
+        __DSB(); // Гарантируем завершение записи слова на шину до проверки FLASH->SR
         if (!flash_wait_ready()) {
             write_success = false;
-            LOG_E(TAG, "Write word error");
             break;
         }
     }
@@ -232,8 +238,13 @@ bool flash_write_next(const system_settings_t &cfg)
 
     FLASH->ACR = acr_backup;
 
+    taskEXIT_CRITICAL();
+
     if (write_success) {
         LOG_I(TAG, "NVS Update Complete");
+    } else {
+        LOG_E(TAG, "Write word error");
     }
+    
     return write_success;
 }

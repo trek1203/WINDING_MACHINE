@@ -89,7 +89,6 @@ void display_bind_ui()
     lv_obj_t *but_len_lbl = lv_label_create(but_len);
     lv_label_set_text(but_len_lbl, "Lenght");
     lv_obj_align(but_len_lbl, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_add_event_cb(but_len, action_button_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_add_event_cb(but_len, action_button_cb, LV_EVENT_CLICKED, reinterpret_cast<void*>(BTN_LEN));
     lv_obj_add_event_cb(but_len, action_button_cb, LV_EVENT_KEY, reinterpret_cast<void*>(BTN_LEN));
     lv_group_add_obj(widget_group, but_len);
@@ -228,6 +227,9 @@ static void display_bind_len_cb(lv_event_t *e)
         {
             LOG_I(TAG, "ENTER was pressed");
             if(xMotorsManuTaskHandle != nullptr){
+                motor_x_pwm_stop();
+                motor_sp_pwm_stop();
+                motors_disable();
                 vTaskDelete(xMotorsManuTaskHandle); // Удаляем задачу ручного управления моторами
                 xMotorsManuTaskHandle = nullptr;
             } 

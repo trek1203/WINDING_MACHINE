@@ -16,6 +16,8 @@ extern bool home_is_found; // true -- точка нуля найдена
 
 extern std::atomic<bool> auto_winding_paused; // Потокобезопасный флаг паузы намотки
 extern std::atomic<bool> auto_winding_active; // Потокобезопасный флаг активности намотки. Пока true намотка продолжается
+extern std::atomic<bool> auto_winding_spindle_stopped; // Флаг полной остановки
+
 
 
 void vMotorsManuTask(void *pvParameters);

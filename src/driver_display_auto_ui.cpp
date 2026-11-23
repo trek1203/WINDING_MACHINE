@@ -19,6 +19,7 @@ namespace {
     enum class WindingUiState : uint8_t {
         UNKNOWN,
         RUNNING,
+        STOPPING,
         PAUSED,
         FINISHED
     };
@@ -61,40 +62,43 @@ void display_auto_ui(){
     lv_obj_add_event_cb(active_screen_container, display_auto_cb, LV_EVENT_KEY, NULL);
 }
 
-static void auto_ui_update_timer_cb(lv_timer_t *timer){
+static void auto_ui_update_timer_cb(lv_timer_t *timer) {
     (void)timer;
 
-    uint8_t current_progress = auto_bar_value.load(std::memory_order_relaxed);
-    bool is_paused = auto_winding_paused.load(std::memory_order_relaxed);
+    const uint8_t current_progress = auto_bar_value.load(std::memory_order_relaxed);
+    const bool is_paused = auto_winding_paused.load(std::memory_order_acquire);
+    const bool is_stopped = auto_winding_spindle_stopped.load(std::memory_order_acquire);
 
-    if (bar != nullptr){
-            lv_bar_set_value(bar, current_progress, LV_ANIM_OFF); // LV_ANIM_OFF экономит стек!
+    if (bar != nullptr) {
+        lv_bar_set_value(bar, current_progress, LV_ANIM_OFF);
     }
-    if (bar_label != nullptr){
+    if (bar_label != nullptr) {
         lv_label_set_text_fmt(bar_label, "%u%%", current_progress);
     }
 
     WindingUiState target_state = WindingUiState::RUNNING;
 
-    if(current_progress >= 100){ // Если домотали
+    if (current_progress >= 100U && is_stopped) {
         target_state = WindingUiState::FINISHED;
-    }
-    else if(is_paused){ // Если поставили на паузу
-        target_state = WindingUiState::PAUSED;
+    } else if (is_paused) {
+        // Пока шпиндель еще крутится по инерции — показываем STOPPING, после 0 Гц — PAUSED
+        target_state = is_stopped ? WindingUiState::PAUSED : WindingUiState::STOPPING;
     }
 
-    if(target_state != last_ui_state && label_winding != nullptr)
-    {
+    if (target_state != last_ui_state && label_winding != nullptr) {
         last_ui_state = target_state;
 
-        switch (target_state)
-        {
+        switch (target_state) {
         case WindingUiState::FINISHED:
             lv_label_set_text(label_winding, "Press #0000FF START# to begin winding");
             break;
-        
+
+        case WindingUiState::STOPPING:
+            lv_label_set_text(label_winding, "#FFA500 Stopping spindle... Please wait#");
+            break;
+
         case WindingUiState::PAUSED:
-             lv_label_set_text(label_winding, "Press #0000FF START# to continue winding, or #FF0000 BACK# to exit");
+            lv_label_set_text(label_winding, "Press #0000FF START# to continue winding, or #FF0000 BACK# to exit");
             break;
 
         case WindingUiState::RUNNING:
@@ -117,30 +121,30 @@ void display_auto_ui_winding_exit(){
     auto_turns_spinbox = nullptr;
 }
 
-static void display_auto_winding_cb(lv_event_t *e) // Коллбэк выхода из авто режима
+static void display_auto_winding_cb(lv_event_t *e)
 {
-    uint32_t code = lv_event_get_code(e);
-    if(code == LV_EVENT_KEY)
-    {
-        uint32_t key = lv_event_get_key(e);
-        if(key == LV_KEY_ESC)
-        {
-            uint8_t current_progress = auto_bar_value.load(std::memory_order_relaxed);
-            bool is_paused = auto_winding_paused.load(std::memory_order_relaxed);
-            bool is_active = auto_winding_active.load(std::memory_order_relaxed);
+    const uint32_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_KEY) {
+        const uint32_t key = lv_event_get_key(e);
+        if (key == LV_KEY_ESC) {
+            const uint8_t current_progress = auto_bar_value.load(std::memory_order_acquire);
+            const bool is_paused = auto_winding_paused.load(std::memory_order_acquire);
+            const bool is_active = auto_winding_active.load(std::memory_order_acquire);
+            const bool is_stopped = auto_winding_spindle_stopped.load(std::memory_order_acquire);
 
-            if((is_paused && is_active) || (current_progress >= 100))
-            {
+            // Выход разрешен ТОЛЬКО когда шпиндель полностью остановился (is_stopped == true)
+            if (is_stopped && ((is_paused && is_active) || (current_progress >= 100U))) {
                 LOG_I(TAG, "BACK was pressed");
-                auto_bar_value.store(0, std::memory_order_release);
+                auto_bar_value.store(0U, std::memory_order_release);
                 auto_winding_active.store(false, std::memory_order_release);
                 auto_winding_paused.store(false, std::memory_order_release);
                 display_auto_ui_winding_exit();
-                if(came_from_turns_screen){
+                if (came_from_turns_screen) {
                     came_from_turns_screen = false;
                     disp_switch_screen(SCR_AUTO_TURNS);
+                } else {
+                    disp_switch_screen(SCR_AUTO);
                 }
-                else disp_switch_screen(SCR_AUTO);
             }
         }
     }

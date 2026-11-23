@@ -5,12 +5,12 @@ static ActionMenuContext_t act_menu_ctx = { nullptr, 0 };
 
 static void action_button_cb(lv_event_t *e)
 {
-    lv_event_code_t code = lv_event_get_code(e);
+    const lv_event_code_t code = lv_event_get_code(e);
 
-    if(code == LV_EVENT_KEY){
-        uint32_t key = lv_event_get_key(e);
-        if(key == LV_KEY_ESC){ // При нажатии Back выходим назад в меню памяти
-            if(act_menu_ctx.overlay != nullptr){
+    if (code == LV_EVENT_KEY) {
+        const uint32_t key = lv_event_get_key(e);
+        if (key == LV_KEY_ESC) {
+            if (act_menu_ctx.overlay != nullptr) {
                 lv_obj_delete(act_menu_ctx.overlay);
                 act_menu_ctx.overlay = nullptr;
             }
@@ -18,42 +18,67 @@ static void action_button_cb(lv_event_t *e)
             return;
         }
     }
+    else if (code == LV_EVENT_CLICKED) {
+        const uintptr_t action = reinterpret_cast<uintptr_t>(lv_event_get_user_data(e));
+        const uint32_t idx = act_menu_ctx.selected_cell_idx;
 
-    // Обработка выбора опции
-    else if(code == LV_EVENT_CLICKED)
-    {
-        uintptr_t action = reinterpret_cast<uintptr_t>(lv_event_get_user_data(e));
-        uint32_t idx = act_menu_ctx.selected_cell_idx; // Получаем номер выбранной ячейки
-
-        if(action == 1){ // Активировать
-            flash_read_latest(sys_cfg);
-            sys_cfg.active_coil_idx = idx;
-            coef = sys_cfg.coef;
-            coil_len_end = sys_cfg.coils[sys_cfg.active_coil_idx].pos_end_x_steps; 
-            coil_len_start = sys_cfg.coils[sys_cfg.active_coil_idx].pos_start_x_steps;
-            coil_turns = sys_cfg.coils[sys_cfg.active_coil_idx].target_turns;
-            LOG_I(TAG, "Slot %ld activated", idx + 1);
-        } else if (action == 2) { // Сохранить
-            sys_cfg.coils[idx].pos_end_x_steps = coil_len_end; // Координата конца намотки
-            sys_cfg.coils[idx].pos_start_x_steps = coil_len_start; // Координата начала намотки 
-            sys_cfg.coils[idx].target_turns = coil_turns; // Количество витков
-            flash_write_next(sys_cfg);
-            LOG_I(TAG, "Current positions saved into Recipe slot %ld", idx + 1);
-        } else if (action == 3) { // Очистить
-            sys_cfg.coils[idx].pos_start_x_steps = 0;
-            sys_cfg.coils[idx].pos_end_x_steps = 0;
-            sys_cfg.coils[idx].target_turns = 0;
-            flash_write_next(sys_cfg);
-            LOG_I(TAG, "Recipe slot %ld cleared inside NVS", idx + 1);
+        if (idx >= 5U) {
+            return;
         }
 
-        if(act_menu_ctx.overlay != nullptr){
+        if (action == 1U) { // ACTIVATE
+            sys_cfg.active_coil_idx = idx;
+            coef = sys_cfg.coef;
+            coil_len_start = sys_cfg.coils[idx].pos_start_x_steps;
+            coil_len_end   = sys_cfg.coils[idx].pos_end_x_steps;
+            coil_turns     = static_cast<int32_t>(sys_cfg.coils[idx].target_turns);
+
+            // Сохраняем выбор активной ячейки в энергонезависимую память NVS
+            if (flash_write_next(sys_cfg)) {
+                LOG_I(TAG, "Slot %lu activated and saved to NVS", static_cast<unsigned long>(idx + 1U));
+            } else {
+                LOG_E(TAG, "Slot %lu activated in RAM, NVS write failed", static_cast<unsigned long>(idx + 1U));
+            }
+        }
+        else if (action == 2U) { // SAVE
+            sys_cfg.active_coil_idx = idx; // Делаем сохраненную ячейку активной
+            sys_cfg.coils[idx].pos_start_x_steps = coil_len_start;
+            sys_cfg.coils[idx].pos_end_x_steps   = coil_len_end;
+            sys_cfg.coils[idx].target_turns      = (coil_turns > 0) ? static_cast<uint32_t>(coil_turns) : 0U;
+
+            if (flash_write_next(sys_cfg)) {
+                LOG_I(TAG, "Current positions saved into Recipe slot %lu", static_cast<unsigned long>(idx + 1U));
+            } else {
+                LOG_E(TAG, "Failed to save Recipe slot %lu", static_cast<unsigned long>(idx + 1U));
+            }
+        }
+        else if (action == 3U) { // WIPE
+            sys_cfg.coils[idx].pos_start_x_steps = 0;
+            sys_cfg.coils[idx].pos_end_x_steps   = 0;
+            sys_cfg.coils[idx].target_turns      = 0U;
+
+            // Если очистили текущую активную ячейку — сбрасываем и активные переменные в RAM
+            if (sys_cfg.active_coil_idx == idx) {
+                coil_len_start = 0;
+                coil_len_end   = 0;
+                coil_turns     = 0;
+            }
+
+            if (flash_write_next(sys_cfg)) {
+                LOG_I(TAG, "Recipe slot %lu cleared inside NVS", static_cast<unsigned long>(idx + 1U));
+            } else {
+                LOG_E(TAG, "Failed to clear Recipe slot %lu", static_cast<unsigned long>(idx + 1U));
+            }
+        }
+
+        if (act_menu_ctx.overlay != nullptr) {
             lv_obj_delete(act_menu_ctx.overlay);
             act_menu_ctx.overlay = nullptr;
         }
         disp_switch_screen(SCR_RCP);
     }
 }
+
 
 static void create_action_popup(uint32_t cell_idx) // Подменю работы с ячейкой
 {
