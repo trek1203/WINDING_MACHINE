@@ -3,21 +3,25 @@
 
 typedef struct
 {
-    uint32_t motor_x_freq_home_min = 150; // Мин частота возврата в 0
-    uint32_t motor_x_freq_home_max = 50000; // Макс --//--
-    uint32_t motor_x_freq_limit_sw_exit = 1000; // Скорость съезда с концевика при поиске нуля
-    uint32_t motor_x_limit_find_timeout_ms = 20000; // Таймаут поиска нуля
-    uint32_t motor_sp_freq_manu_min = 150;    // Мин частота управления шпиндельным мотором в ручном режиме, Гц
-    uint32_t motor_sp_freq_manu_max = 100000;    // Макс --//--
-    uint32_t motor_x_freq_manu_min = 150;     // Мин частота управления линейным мотором в ручном режиме, Гц
-    uint32_t motor_x_freq_manu_max = 50000;     // Макс --//--
-    uint32_t motor_sp_freq_auto_min = 150;    // Мин частота управления шпиндельным мотором в авто режиме, Гц
-    uint32_t motor_sp_freq_auto_max = 100000;    // Макс --//--
-    uint32_t motor_x_freq_auto_min = 150;     // Мин частота управления линейным мотором в авто режиме, Гц
-    uint32_t motor_x_freq_auto_max = 50000;     // Макс --//--
-    uint32_t motor_x_backlash_steps = 50;    // Коэф устранения люфта в шагах для линейной оси, Шаги
-    uint32_t motor_x_acceleration_rate = 100;  // Коэф разгона оси укладчика, на сколько Гц увеличивается частота за один тик, Гц 
-    uint32_t motor_sp_acceleration_rate = 200; // Коэф разгона шпинделя --//--
+    uint32_t motor_x_freq_home_min = 150;          // 1. Мин частота возврата в 0
+    uint32_t motor_x_freq_home_max = 50000;        // 2. Макс --//--
+    uint32_t motor_x_freq_limit_sw_exit = 1000;    // 3. Скорость съезда с концевика при поиске нуля
+    uint32_t motor_x_limit_find_timeout_ms = 20000;// 4. Таймаут поиска нуля
+    uint32_t motor_sp_freq_manu_min = 150;         // 5. Мин частота шпинделя в ручном режиме, Гц
+    uint32_t motor_sp_freq_manu_max = 40000;      // 6. Макс --//--
+    uint32_t motor_x_freq_manu_min = 150;          // 7. Мин частота линейного мотора в ручном режиме, Гц
+    uint32_t motor_x_freq_manu_max = 50000;        // 8. Макс --//--
+    uint32_t motor_sp_freq_auto_min = 150;         // 9. Мин частота шпинделя в авто режиме, Гц
+    uint32_t motor_sp_freq_auto_max = 60000;      // 10. Макс --//--
+    uint32_t motor_x_freq_auto_min = 150;          // 11. Мин частота линейного мотора в авто режиме, Гц
+    uint32_t motor_x_freq_auto_max = 50000;        // 12. Макс --//--
+    uint32_t motor_x_backlash_steps = 50;          // 13. Устранение люфта в шагах для линейной оси
+    uint32_t motor_x_acceleration_rate = 100;      // 14. Ускорение оси укладчика, Гц/мс
+    uint32_t motor_sp_acceleration_rate = 200;     // 15. Ускорение шпинделя, Гц/мс
+    uint32_t motor_sp_auto_accel_div = 30;         // 16. Делитель плавности разгона/стопа SP в авторежиме
+    uint32_t motor_x_ramp_zone_steps = 500;        // 17. Зона торможения/разгона каретки у краев, шаги
+    uint32_t motor_sp_finish_decel_ticks = 15;     // 18. Тики (1/10 об.) до конца для начала торможения SP
+    uint32_t motor_x_center_speed_pct = 100;       // 19. Скорость каретки в центре катушки (50..100%)
 } coefficients_t;
 
 enum ScreenState {

@@ -82,6 +82,10 @@ static void action_button_cb(lv_event_t *e)
 
 static void create_action_popup(uint32_t cell_idx) // Подменю работы с ячейкой
 {
+    if (cell_idx >= 5U) {
+        return;
+    }
+
     act_menu_ctx.selected_cell_idx = cell_idx;
     lv_group_remove_all_objs(widget_group);
 
@@ -90,45 +94,76 @@ static void create_action_popup(uint32_t cell_idx) // Подменю работ�
     lv_obj_align(act_menu_ctx.overlay, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_bg_color(act_menu_ctx.overlay, lv_palette_main(LV_PALETTE_BLUE_GREY), LV_PART_MAIN);
     lv_obj_set_style_pad_all(act_menu_ctx.overlay, 2, LV_PART_MAIN);
+    lv_obj_set_style_pad_row(act_menu_ctx.overlay, 2, LV_PART_MAIN);
     lv_obj_set_scrollbar_mode(act_menu_ctx.overlay, LV_SCROLLBAR_MODE_OFF);
     lv_obj_remove_flag(act_menu_ctx.overlay, LV_OBJ_FLAG_SCROLLABLE);
 
-    // Горизонтальный Flex-контейнер для 4 компактных кнопок
-    lv_obj_set_flex_flow(act_menu_ctx.overlay, LV_FLEX_FLOW_ROW);
-    lv_obj_set_style_pad_column(act_menu_ctx.overlay, 4, 0);
+    // Вертикальный Flex-контейнер: сверху строка параметров, снизу ряд с кнопками
+    lv_obj_set_flex_flow(act_menu_ctx.overlay, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(act_menu_ctx.overlay, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
+    // 1. Верхняя информационная строка с содержимым выбранной ячейки
+    lv_obj_t *info_lbl = lv_label_create(act_menu_ctx.overlay);
+    lv_obj_set_width(info_lbl, 274);
+    lv_obj_set_style_text_font(info_lbl, &lv_font_montserrat_12, LV_PART_MAIN);
+    lv_obj_set_style_text_color(info_lbl, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_align(info_lbl, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    lv_label_set_long_mode(info_lbl, LV_LABEL_LONG_CLIP);
+
+    const coil_config_t &slot = sys_cfg.coils[cell_idx];
+    if (slot.target_turns == 0U && slot.pos_start_x_steps == 0 && slot.pos_end_x_steps == 0) {
+        lv_label_set_text_fmt(info_lbl, "Slot %lu: [ EMPTY ]", static_cast<unsigned long>(cell_idx + 1U));
+    } else {
+        lv_label_set_text_fmt(info_lbl,
+                              "#%lu | Start:%ld End:%ld | Turns:%lu",
+                              static_cast<unsigned long>(cell_idx + 1U),
+                              static_cast<long>(slot.pos_start_x_steps),
+                              static_cast<long>(slot.pos_end_x_steps),
+                              static_cast<unsigned long>(slot.target_turns));
+    }
+
+    // 2. Нижний горизонтальный Flex-контейнер с запасом по краям для рамки фокуса
+    lv_obj_t *btn_row = lv_obj_create(act_menu_ctx.overlay);
+    lv_obj_set_size(btn_row, 276, 52);
+    lv_obj_set_style_bg_opa(btn_row, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(btn_row, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(btn_row, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_column(btn_row, 8, LV_PART_MAIN); // Расстояние между кнопками
+    lv_obj_remove_flag(btn_row, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_flex_flow(btn_row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(btn_row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
     struct ActionButton_t {
-        const char* label;
+        const char *label;
         uintptr_t action_id;
         lv_color_t color;
     };
 
-    const ActionButton_t actions[] = { // Кнопки подменю
-        { "ACTIVATE", 1, lv_palette_main(LV_PALETTE_ORANGE) },
-        { "SAVE",     2, lv_palette_main(LV_PALETTE_GREEN)  },
-        { "WIPE",     3, lv_palette_main(LV_PALETTE_RED)    }
+    const ActionButton_t actions[] = {
+        { "ACTIVATE", 1U, lv_palette_main(LV_PALETTE_ORANGE) },
+        { "SAVE",     2U, lv_palette_main(LV_PALETTE_GREEN)  },
+        { "WIPE",     3U, lv_palette_main(LV_PALETTE_RED)    }
     };
 
-    for(uint32_t i = 0; i < 3; ++i)
-    {
-        lv_obj_t *btn = lv_button_create(act_menu_ctx.overlay);
-        lv_obj_set_size(btn, 80, 60);
+    for (uint32_t i = 0U; i < 3U; ++i) {
+        lv_obj_t *btn = lv_button_create(btn_row);
+        lv_obj_set_size(btn, 80, 42); // Запас по 10 px слева/справа и по 5 px сверху/снизу под курсор
         lv_obj_set_style_bg_color(btn, actions[i].color, LV_PART_MAIN);
         lv_obj_remove_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
 
         lv_obj_t *lbl = lv_label_create(btn);
         lv_label_set_text(lbl, actions[i].label);
         lv_obj_center(lbl);
+        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, LV_PART_MAIN);
 
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, 0);
-
-        lv_obj_add_event_cb(btn, action_button_cb, LV_EVENT_CLICKED, reinterpret_cast<void*>(actions[i].action_id));
-        lv_obj_add_event_cb(btn, action_button_cb, LV_EVENT_KEY, reinterpret_cast<void*>(actions[i].action_id));
+        lv_obj_add_event_cb(btn, action_button_cb, LV_EVENT_CLICKED, reinterpret_cast<void *>(actions[i].action_id));
+        lv_obj_add_event_cb(btn, action_button_cb, LV_EVENT_KEY, reinterpret_cast<void *>(actions[i].action_id));
 
         lv_group_add_obj(widget_group, btn);
     }
 }
+
+
 
 static void on_cell_clicked(lv_event_t * e) {
     lv_event_code_t code = lv_event_get_code(e);

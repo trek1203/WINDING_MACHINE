@@ -58,6 +58,9 @@ void init_flash(){
         }
     } else {
         // Прокидываем коэффициенты обратно в extern-структуру 'coef' для совместимости с моторами
+        if (sys_cfg.active_coil_idx >= 5U) {
+            sys_cfg.active_coil_idx = 0U;
+        }
         coef = sys_cfg.coef;
 
         // Рабочие параметры катушки
@@ -129,18 +132,17 @@ static bool flash_erase_sector7(){
 
 }
 
-static uint32_t flash_calculate_crc32(const system_settings_t &cfg){
+static uint32_t flash_calculate_crc32(const system_settings_t &cfg) noexcept
+{
     CRC->CR |= CRC_CR_RESET;
+    const uint8_t *ptr = reinterpret_cast<const uint8_t *>(&cfg);
+    constexpr uint32_t words = sizeof(system_settings_t) / 4U;
 
-    uint32_t temp_buf[sizeof(system_settings_t) / 4];
-    memcpy(temp_buf, &cfg, sizeof(system_settings_t));
-
-    constexpr uint32_t words_count = sizeof(system_settings_t) / 4;
-
-    for (uint32_t i = 0; i < words_count; ++i) {
-        CRC->DR = temp_buf[i];
+    for (uint32_t i = 0U; i < words; ++i) {
+        uint32_t w = 0U;
+        memcpy(&w, ptr + (i * 4U), sizeof(uint32_t));
+        CRC->DR = w;
     }
-
     return CRC->DR;
 }
 

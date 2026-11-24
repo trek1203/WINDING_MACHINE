@@ -1,6 +1,6 @@
 #include "driver_display.hpp"
 
-#define NUM_PARAM   15 // Общее число параметров. При добавлении новых изменяем это значение и заносим параметр в SettingsMap_t и factory_reset_action_cb()
+#define NUM_PARAM   19 // Общее число параметров. При добавлении новых изменяем это значение и заносим параметр в SettingsMap_t и factory_reset_action_cb()
 
 [[maybe_unused]] static const char* TAG = "UI_SETS";
 static SetsVirtualUi_t v_sets;
@@ -24,6 +24,10 @@ static const SettingsMap_t fields_map[] = {
     { "13. X Backlash",   &sys_cfg.coef.motor_x_backlash_steps,         0,      2000 },
     { "14. X Accel Rate", &sys_cfg.coef.motor_x_acceleration_rate,      1,      2000 },
     { "15. SP Accel Rate", &sys_cfg.coef.motor_sp_acceleration_rate,    0,      1000 },
+    { "16. SP Accel Div",  &sys_cfg.coef.motor_sp_auto_accel_div,        1,      50 },
+    { "17. X Ramp Steps",  &sys_cfg.coef.motor_x_ramp_zone_steps,        50,     5000 },
+    { "18. SP Fin Ticks",  &sys_cfg.coef.motor_sp_finish_decel_ticks,    1,      100 },
+    { "19. X Center Pct",  &sys_cfg.coef.motor_x_center_speed_pct,       50,     100 },
 };
 
 static void update_virtual_list_view()
@@ -66,16 +70,21 @@ static void factory_reset_action() { // Сброс к заводским нас�
     sys_cfg.coef.motor_x_freq_limit_sw_exit     = 1000;
     sys_cfg.coef.motor_x_limit_find_timeout_ms  = 20000;
     sys_cfg.coef.motor_sp_freq_manu_min         = 150;
-    sys_cfg.coef.motor_sp_freq_manu_max         = 100000;
+    sys_cfg.coef.motor_sp_freq_manu_max         = 40000;
     sys_cfg.coef.motor_x_freq_manu_min          = 150;
     sys_cfg.coef.motor_x_freq_manu_max          = 50000;
     sys_cfg.coef.motor_sp_freq_auto_min         = 150; 
-    sys_cfg.coef.motor_sp_freq_auto_max         = 100000;
+    sys_cfg.coef.motor_sp_freq_auto_max         = 60000;
     sys_cfg.coef.motor_x_freq_auto_min          = 150;
     sys_cfg.coef.motor_x_freq_auto_max          = 50000;
     sys_cfg.coef.motor_x_backlash_steps         = 48;  
     sys_cfg.coef.motor_x_acceleration_rate     = 100;
     sys_cfg.coef.motor_sp_acceleration_rate    = 200;
+    sys_cfg.coef.motor_sp_auto_accel_div      = 30;
+    sys_cfg.coef.motor_x_ramp_zone_steps      = 500;
+    sys_cfg.coef.motor_sp_finish_decel_ticks  = 15;
+    sys_cfg.coef.motor_x_center_speed_pct     = 100;
+
 
     //flash_write_next(sys_cfg);
     //coef = sys_cfg.coef;
