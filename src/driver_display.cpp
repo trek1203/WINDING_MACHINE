@@ -60,6 +60,7 @@ void process_start_button_ui() noexcept
         if (auto_turns_spinbox != nullptr) {
             const uint32_t val = static_cast<uint32_t>(lv_spinbox_get_value(auto_turns_spinbox));
             auto_turns = val;
+            saved_turns = static_cast<uint32_t>(coil_turns); // <-- ДОБАВИТЬ: сохраняем рецептные 11000 витков
             coil_turns = static_cast<int32_t>(val);
 
             parameter_editing = false;

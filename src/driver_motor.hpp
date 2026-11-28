@@ -9,6 +9,9 @@ extern int32_t coil_turns; // Количество витков катушки
 extern int32_t coil_len_start; // Стартовая координата намотки
 extern int32_t coil_len_end; // Конечная координата намотки
 
+extern uint32_t saved_turns; // Сохраненные авто витки для ручного ввода витков  
+
+
 extern volatile int32_t sp_full_turns;
 extern volatile int32_t sp_tens;
 

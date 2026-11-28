@@ -828,18 +828,46 @@ void run_auto_winding_cycle() noexcept
             progress = 99U; // Для изменения UI только после полной остановки, чтобы исключить перезапуск намотки поверх вращающегося мотора
         }
         auto_bar_value.store(static_cast<uint8_t>(progress), std::memory_order_relaxed);
-        // --- ОБРАБОТКА ПАУЗЫ (СИНХРОННОЕ ТОРМОЖЕНИЕ ОБЕИХ ОСЕЙ ДО ПОЛНОЙ ОСТАНОВКИ) ---
+
+                // --- ОБРАБОТКА ПАУЗЫ (СИНХРОННОЕ ТОРМОЖЕНИЕ ОБЕИХ ОСЕЙ С РАЗВОРОТОМ НА ГРАНИЦАХ) ---
         if (auto_winding_paused.load(std::memory_order_acquire)) {
             const uint32_t sp_at_pause = (current_speed_sp > 0U) ? current_speed_sp : 1U;
             const uint32_t x_at_pause  = current_hz_x;
 
-            // Плавно тормозим шпиндель и пропорционально ему замедляем каретку X до 0 Гц
+            // Плавно тормозим шпиндель и пропорционально ему замедляем каретку X до 0 Гц,
+            // не давая каретке выехать за пределы [min_x .. max_x]
             while (current_speed_sp > 0U && !estop_active.load(std::memory_order_acquire)) {
                 current_speed_sp = step_sp_smooth(current_speed_sp, 0U, coef, 1U);
 
                 if (x_at_pause > 0U) {
-                    const uint32_t next_hz_x = static_cast<uint32_t>(
+                    const int32_t cur_pause_x = coord_get_x();
+
+                    // Проверяем, не уперлась ли каретка в край катушки во время торможения
+                    if (moving_to_max && (cur_pause_x >= max_x)) {
+                        motor_x_pwm_stop();
+                        vTaskDelay(pdMS_TO_TICKS(15));
+                        motor_x_backlash_steps(coef);
+                        moving_to_max = false;
+                        motor_x_dir_right();
+                    } else if (!moving_to_max && (cur_pause_x <= min_x)) {
+                        motor_x_pwm_stop();
+                        vTaskDelay(pdMS_TO_TICKS(15));
+                        motor_x_backlash_steps(coef);
+                        moving_to_max = true;
+                        motor_x_dir_left();
+                    }
+
+                    uint32_t next_hz_x = static_cast<uint32_t>(
                         (static_cast<uint64_t>(x_at_pause) * current_speed_sp) / sp_at_pause);
+
+                    // Притормаживаем у краев зоны [min_x .. max_x], чтобы разворот на паузе был мягким
+                    const int32_t dist_edge = moving_to_max ? (max_x - cur_pause_x) : (cur_pause_x - min_x);
+                    if (dist_edge > 0 && dist_edge <= ramp_zone_steps && next_hz_x > coef.motor_x_freq_auto_min) {
+                        const uint32_t range = next_hz_x - coef.motor_x_freq_auto_min;
+                        next_hz_x = coef.motor_x_freq_auto_min +
+                                    ((range * static_cast<uint32_t>(dist_edge)) / static_cast<uint32_t>(ramp_zone_steps));
+                    }
+
                     if (next_hz_x == 0U) {
                         motor_x_pwm_stop();
                     } else {
@@ -880,10 +908,16 @@ void run_auto_winding_cycle() noexcept
                 current_speed_sp = 0U;
                 last_sp_tens = coord_sp_tens;
                 last_sp_tick = xTaskGetTickCount();
+                if (moving_to_max) {
+                    motor_x_dir_left();
+                } else {
+                    motor_x_dir_right();
+                }
                 auto_winding_spindle_stopped.store(false, std::memory_order_release);
             }
             continue;
         }
+
 
         // --- УПРАВЛЕНИЕ СКОРОСТЬЮ ШПИНДЕЛЯ (ПЛАВНЫЙ ДОЕЗД ПО ОСТАТКУ ВИТКОВ ДО MIN_HZ, ЗАТЕМ СТОП) ---
         const int32_t ticks_left = static_cast<int32_t>(total_sp_ticks) - current_sp_tens_snap;

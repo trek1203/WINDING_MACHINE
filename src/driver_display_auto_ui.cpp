@@ -2,7 +2,7 @@
 
 static const char *TAG = "AUTO";
 uint32_t auto_turns = 0; // Витки для ручного ввода
-static uint32_t saved_turns = 0; // Сохраненные авто витки для ручного ввода витков  
+uint32_t saved_turns = 0; // Сохраненные авто витки для ручного ввода витков  
 bool came_from_turns_screen = false; // Флаг откуда пришли в автонамотку
 
 lv_obj_t *auto_turns_spinbox = nullptr; // Спинбокс числа витков для авто режима
@@ -141,6 +141,7 @@ static void display_auto_winding_cb(lv_event_t *e)
                 display_auto_ui_winding_exit();
                 if (came_from_turns_screen) {
                     came_from_turns_screen = false;
+                    coil_turns = static_cast<int32_t>(saved_turns);
                     disp_switch_screen(SCR_AUTO_TURNS);
                 } else {
                     disp_switch_screen(SCR_AUTO);
@@ -213,8 +214,7 @@ static void spinbox_cb(lv_event_t *e) // Коллбэк спинбокса вв�
             LOG_I(TAG, "Exit from auto turns");
             parameter_editing = false;
             if(auto_turns_spinbox != nullptr){
-                auto_turns = lv_spinbox_get_value(auto_turns_spinbox);
-                coil_turns = saved_turns;
+                auto_turns = static_cast<uint32_t>(lv_spinbox_get_value(auto_turns_spinbox));
                 auto_turns_spinbox = nullptr;
             }
             else LOG_E(TAG, "auto_turns_spinbox == nullptr");
@@ -240,8 +240,6 @@ void display_auto_ui_turns()
     lv_label_set_text(label_turns, "Number of turns:");
     lv_obj_set_style_pad_all(label_turns, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_left(label_turns, 5, LV_PART_MAIN);
-
-    saved_turns = coil_turns; // Сохраняем наши RAM витки для отката по ESC
 
     // --- Спинбокс --- //
     auto_turns_spinbox = nullptr; 
