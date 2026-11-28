@@ -1,24 +1,27 @@
 #include "driver_display.hpp"
 
-lv_obj_t *spinner = nullptr;
-uint32_t EVENT_HOME_SHOW_SPINNER;
-uint32_t EVENT_HOME_HIDE_SPINNER;
-uint32_t EVENT_HOME_STATE_HOME;
+static lv_obj_t *spinner = nullptr;
+static lv_obj_t *label_icon = nullptr;
+static lv_obj_t *label_home = nullptr;
+static lv_timer_t *home_ui_timer = nullptr;
 
-lv_obj_t *label_icon = nullptr;
-lv_obj_t *label_home = nullptr;
+static void home_ui_timer_cb(lv_timer_t *timer)
+{
+    (void)timer;
 
+    const bool searching = zero_search_active.load(std::memory_order_acquire);
+    const bool found = home_is_found.load(std::memory_order_acquire);
 
-void home_event_cb(lv_event_t *event){
-    lv_event_code_t code = lv_event_get_code(event);
-    if(code == EVENT_HOME_SHOW_SPINNER){
-        lv_obj_remove_flag(spinner, LV_OBJ_FLAG_HIDDEN);
+    if (spinner != nullptr) {
+        if (searching) {
+            lv_obj_remove_flag(spinner, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
+        }
     }
-    if(code == EVENT_HOME_HIDE_SPINNER){
-        lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
-    }
-    if(code == EVENT_HOME_STATE_HOME){
-        if(home_is_found){
+
+    if (label_home != nullptr && label_icon != nullptr) {
+        if (found) {
             lv_label_set_text(label_home, " FOUND");
             lv_obj_set_style_text_color(label_home, lv_palette_main(LV_PALETTE_GREEN), 0);
             lv_obj_set_style_text_color(label_icon, lv_palette_main(LV_PALETTE_GREEN), 0);
@@ -28,10 +31,18 @@ void home_event_cb(lv_event_t *event){
             lv_obj_set_style_text_color(label_icon, lv_palette_main(LV_PALETTE_RED), 0);
         }
     }
-
 }
 
-
+void display_home_ui_exit()
+{
+    if (home_ui_timer != nullptr) {
+        lv_timer_delete(home_ui_timer);
+        home_ui_timer = nullptr;
+    }
+    spinner = nullptr;
+    label_icon = nullptr;
+    label_home = nullptr;
+}
 
 void display_home_ui(){
     // Состояние нуля
@@ -86,10 +97,5 @@ void display_home_ui(){
     lv_obj_set_style_arc_opa(spinner, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
 
-    EVENT_HOME_SHOW_SPINNER = lv_event_register_id();
-    EVENT_HOME_HIDE_SPINNER = lv_event_register_id();
-    EVENT_HOME_STATE_HOME = lv_event_register_id();
-    lv_obj_add_event_cb(active_screen_container, home_event_cb, (lv_event_code_t)EVENT_HOME_SHOW_SPINNER, NULL);
-    lv_obj_add_event_cb(active_screen_container, home_event_cb, (lv_event_code_t)EVENT_HOME_HIDE_SPINNER, NULL);
-    lv_obj_add_event_cb(active_screen_container, home_event_cb, (lv_event_code_t)EVENT_HOME_STATE_HOME, NULL);
+    home_ui_timer = lv_timer_create(home_ui_timer_cb, 100, nullptr);
 }

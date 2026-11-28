@@ -40,6 +40,7 @@ enum ScreenState {
     SCR_BIND_LENGHT, 
     SCR_BIND_LENGHT_START,
     SCR_BIND_LENGHT_END,
+    SCR_ESTOP,
 };
 
 // Конфигурация конкретного типа датчика/катушки

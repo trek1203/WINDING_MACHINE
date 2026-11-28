@@ -20,10 +20,6 @@ extern uint32_t auto_turns; // Витки для ручного ввода
 
 extern bool parameter_editing; // Для редактирвоания спинбоксов
 
-extern uint32_t EVENT_HOME_SHOW_SPINNER;
-extern uint32_t EVENT_HOME_HIDE_SPINNER;
-extern uint32_t EVENT_HOME_STATE_HOME;
-
 void disp_init();
 void vDisplayTask(void *pvParameters);
 
@@ -47,6 +43,7 @@ void display_bind_turns_ui();
 void display_bind_success_ui(ScreenState scr);
 void display_bind_lenght_ui();
 void display_bind_lenght_start_end_ui(bool pos);
+void display_estop_ui();
 
 
 /**
@@ -66,3 +63,4 @@ void button_back_create_with_flex();
 void coord_update_timer(lv_timer_t *timer); 
 
 void display_auto_ui_winding_exit(); // Выход из автонамотки
+void display_home_ui_exit(); // Выход из поиска нуля

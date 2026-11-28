@@ -99,6 +99,11 @@ void vDisplayTask(void *pvParameters) {
     
     while(1) {
         process_start_button_ui(); // Обработка кнопки START
+        if (estop_active.load(std::memory_order_acquire)) {
+            if (active_screen != SCR_ESTOP) { // Проверка грибка
+                disp_switch_screen(SCR_ESTOP);
+            }
+        }
 
         lv_tick_inc(16);
         lv_timer_handler();
@@ -253,6 +258,30 @@ void vDisplayTask(void *pvParameters) {
 }
 
 void disp_switch_screen(ScreenState new_state) {
+    // 0. Корректно завершаем таймеры/задачи текущего экрана ДО удаления active_screen_container
+    if (active_screen == SCR_HOME) {
+        display_home_ui_exit();
+        zero_search_active.store(false, std::memory_order_release);
+        if (xZeroSearchTaskHandle != nullptr) {
+            xTaskNotify(xZeroSearchTaskHandle, SW_LIMIT_ABORT, eSetBits);
+        }
+    } else if (active_screen == SCR_MANU) {
+        motor_x_pwm_stop();
+        motor_sp_pwm_stop();
+        motors_disable();
+        if (xMotorsManuTaskHandle != nullptr) {
+            vTaskDelete(xMotorsManuTaskHandle);
+            xMotorsManuTaskHandle = nullptr;
+        }
+        if (coord_update_timer_handle != nullptr) {
+            lv_timer_delete(coord_update_timer_handle);
+            coord_update_timer_handle = nullptr;
+        }
+        label_x_val = nullptr;
+        label_sp_val = nullptr;
+    } else if (active_screen == SCR_AUTO_WINDING){
+        display_auto_ui_winding_exit();
+    }
     // 1. Удаляем старый контейнер
     if (active_screen_container != nullptr) {
         lv_obj_del(active_screen_container);
@@ -268,34 +297,11 @@ void disp_switch_screen(ScreenState new_state) {
     lv_obj_set_style_border_width(active_screen_container, 0, 0);
 
     // 4. Наполняем его виджетами в зависимости от состояния
-    if (new_state == SCR_MAIN_MENU){
-        if(active_screen == SCR_MANU){ // Если мы в ручном режиме
-            motors_disable();
-            if(xMotorsManuTaskHandle != nullptr){
-                vTaskDelete(xMotorsManuTaskHandle); // Удаляем задачу ручного управления моторами
-                xMotorsManuTaskHandle = nullptr;
-            } 
-            if(coord_update_timer_handle != nullptr){
-                lv_timer_delete(coord_update_timer_handle);
-                coord_update_timer_handle = nullptr;
-            }
-            label_x_val = nullptr;
-            label_sp_val = nullptr;
-        }
-        
-        if(active_screen == SCR_HOME){ // Если мы в режиме поиска нуля
-            motor_x_pwm_stop();
-            motors_disable();
-            if(xZeroSearchTaskHandle != nullptr){
-                vTaskDelete(xZeroSearchTaskHandle);
-                xZeroSearchTaskHandle = nullptr;
-            }
-        }
-
+    if (new_state == SCR_MAIN_MENU) {
         display_main_ui();
-
     }
 
+    else if (new_state == SCR_ESTOP) display_estop_ui();
     else if (new_state == SCR_HOME) display_home_ui();
     else if (new_state == SCR_AUTO) display_auto_ui();
     else if (new_state == SCR_AUTO_WINDING) display_auto_ui_winding();
@@ -319,6 +325,12 @@ void disp_switch_screen(ScreenState new_state) {
         goto M_ANIM;
     }
     active_screen = new_state;
+
+    // Если экран аварии — показываем его мгновенно без анимации прозрачности
+    if (new_state == SCR_ESTOP) {
+        lv_obj_set_style_opa(active_screen_container, LV_OPA_COVER, 0);
+        return;
+    }
     
     M_ANIM:
     // 5. Анимация

@@ -12,10 +12,11 @@ int32_t coil_len_end;
 
 volatile int32_t coord_sp_full_turns = 0;
 volatile int32_t coord_sp_tens = 0;
-bool home_is_found = false;
 std::atomic<bool> auto_winding_active{false}; // Потокобезопасный флаг активности намотки. Пока true намотка продолжается
 std::atomic<bool> auto_winding_paused{false}; // Потокобезопасный флаг паузы намотки. Пока true намотка на паузе
 std::atomic<bool> auto_winding_spindle_stopped{true};
+std::atomic<bool> zero_search_active{false};
+std::atomic<bool> home_is_found{false};
 
 static constexpr int32_t RAMP_ZONE_STEPS = 500; // Дистанция для гашения инерции каретки
 
@@ -100,44 +101,67 @@ void vZeroSearchTask(void *pvParameters)
 {
     (void)pvParameters;
 
-    uint32_t ulNotifiedValue = 0;
-    uint32_t current_hz_x = 0;
+    uint32_t ulNotifiedValue = 0U;
+    uint32_t current_hz_x = 0U;
 
-    home_is_found = false;
-
-    lv_obj_send_event(active_screen_container, (lv_event_code_t)EVENT_HOME_SHOW_SPINNER, nullptr);
-    lv_obj_send_event(active_screen_container, (lv_event_code_t)EVENT_HOME_STATE_HOME, nullptr);
+    home_is_found.store(false, std::memory_order_release);
+    zero_search_active.store(true, std::memory_order_release);
 
     motors_enable();
-    motor_x_dir_right();
-    current_hz_x = motor_x_pwm_set_from_to(coef.motor_x_freq_home_min, coef.motor_x_freq_home_max, coef); // Начинаем движение вправо
 
-    while(1){
-        if(xTaskNotifyWait(0, ULONG_MAX, &ulNotifiedValue, pdMS_TO_TICKS(coef.motor_x_limit_find_timeout_ms)) == pdTRUE){ // Таймаут на выход в 0
-            if(ulNotifiedValue & SW_LIMIT_PRESSED){ // Если наехали на концевик
-                current_hz_x = motor_x_pwm_set_from_to(current_hz_x, 0, coef);
+    // Проверяем, не зажат ли концевик уже на старте
+    if ((GPIOB->IDR & GPIO_IDR_IDR_1) == 0U) {
+        motor_x_dir_left();
+        current_hz_x = coef.motor_x_freq_limit_sw_exit;
+        motor_x_pwm_set(current_hz_x); // Сразу запускаем плавный съезд влево
+    } else {
+        motor_x_dir_right();
+        current_hz_x = motor_x_pwm_set_from_to(coef.motor_x_freq_home_min, coef.motor_x_freq_home_max, coef);
+    }
+
+    while (zero_search_active.load(std::memory_order_acquire)) {
+        if (xTaskNotifyWait(0U, ULONG_MAX, &ulNotifiedValue, pdMS_TO_TICKS(coef.motor_x_limit_find_timeout_ms)) == pdTRUE) {
+            // Если оператор нажал BACK — немедленно прерываем поиск нуля
+            if ((ulNotifiedValue & SW_LIMIT_ABORT) != 0U || !zero_search_active.load(std::memory_order_acquire)) {
+                break;
+            }
+
+            if ((ulNotifiedValue & SW_LIMIT_PRESSED) != 0U) {
+                // 1. Останавливаем движение вправо
+                motor_x_pwm_stop();
+                vTaskDelay(pdMS_TO_TICKS(30)); // Короткая пауза для гашения инерции механики
+
+                if (!zero_search_active.load(std::memory_order_acquire)) {
+                    break;
+                }
+
+                // 2. Включаем реверс влево и запускаем ШИМ на скорости съезда с концевика
                 motor_x_dir_left();
-                current_hz_x = motor_x_pwm_set_from_to(current_hz_x, coef.motor_x_freq_limit_sw_exit, coef); // Запуск съезда с концевика
+                current_hz_x = coef.motor_x_freq_limit_sw_exit;
+                motor_x_pwm_set(current_hz_x);
             }
-            if(ulNotifiedValue & SW_LIMIT_RELEASED){ // Если съехали с концевика
-                current_hz_x = motor_x_pwm_set_from_to(current_hz_x, 0, coef);
-                home_is_found = true; // Обнуление координат
-                coord_reset_to_zero_x(); 
+
+            if ((ulNotifiedValue & SW_LIMIT_RELEASED) != 0U) {
+                motor_x_pwm_stop();
+                coord_reset_to_zero_x();
                 coord_sp_full_turns = 0;
-                coord_sp_tens = 0;                
-                goto EXIT;
+                coord_sp_tens = 0;
+                home_is_found.store(true, std::memory_order_release);
+                break;
             }
-        } else { // Если таймаут вышел останавливаем моторы и уничтожаем задачу
-            EXIT:
-            motor_x_pwm_stop();
-            motors_disable();
-            xZeroSearchTaskHandle = nullptr;
-            lv_obj_send_event(active_screen_container, (lv_event_code_t)EVENT_HOME_HIDE_SPINNER, nullptr);
-            lv_obj_send_event(active_screen_container, (lv_event_code_t)EVENT_HOME_STATE_HOME, nullptr);
-            vTaskDelete(NULL);
+        } else {
+            // Вышел таймаут
+            break;
         }
     }
+
+    motor_x_pwm_stop();
+    motors_disable();
+    zero_search_active.store(false, std::memory_order_release);
+    xZeroSearchTaskHandle = nullptr;
+    vTaskDelete(nullptr);
 }
+
 
 
 void motor_x_pwm_set(uint32_t hz)
@@ -662,7 +686,7 @@ struct AutoWindingGuard { // Страж отвечает за корректны
 
     ~AutoWindingGuard() noexcept { // Деструктор гарантированно вызывается при выходе из run_auto_winding_cycle()
         motor_x_pwm_stop();
-        if (sp_speed_ref > 0U) {
+        if (sp_speed_ref > 0U && !estop_active.load(std::memory_order_acquire)) {
             ramp_sp_smooth_blocking(sp_speed_ref, 0U, coef); // Мягкий S-стоп шпинделя
         }
         motor_sp_pwm_stop();
@@ -810,7 +834,7 @@ void run_auto_winding_cycle() noexcept
             const uint32_t x_at_pause  = current_hz_x;
 
             // Плавно тормозим шпиндель и пропорционально ему замедляем каретку X до 0 Гц
-            while (current_speed_sp > 0U) {
+            while (current_speed_sp > 0U && !estop_active.load(std::memory_order_acquire)) {
                 current_speed_sp = step_sp_smooth(current_speed_sp, 0U, coef, 1U);
 
                 if (x_at_pause > 0U) {

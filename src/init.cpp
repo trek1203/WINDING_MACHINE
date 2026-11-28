@@ -106,6 +106,6 @@ void INIT(void){
     init_motor();
     init_switch();
     init_flash();
-
+    init_estop();
     LOG_I("INIT", "Initialization complete");
 }
