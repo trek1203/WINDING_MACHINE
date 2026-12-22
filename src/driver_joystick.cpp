@@ -1,8 +1,5 @@
 #include "driver_joystick.hpp"
 
-#define JOYSTICK_SW_ENTER (1U << 0)
-#define JOYSTICK_SW_BACK (1U << 1)
-
 volatile uint16_t joystick_adc_buf[2] = { 0 };
 volatile bool joystick_button_enter_active = false;
 volatile bool joystick_button_back_active = false;
@@ -16,19 +13,6 @@ extern "C" {
         if(xInputTaskHandle != NULL)
         {
             xTaskNotifyFromISR(xInputTaskHandle, JOYSTICK_SW_ENTER, eSetBits, &xHigherPriorityTaskWoken);
-            portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
-        }
-    }
-}
-
-
-extern "C" {
-    void EXTI9_5_IRQHandler(){
-        EXTI->PR |= EXTI_PR_PR6;
-        BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-        if(xInputTaskHandle != NULL)
-        {
-            xTaskNotifyFromISR(xInputTaskHandle, JOYSTICK_SW_BACK, eSetBits, &xHigherPriorityTaskWoken);
             portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
         }
     }
@@ -95,8 +79,8 @@ JoystikDir read_joystick_sp_dir(){
     const uint16_t CENTER = 2048;
     uint16_t sp_val = joystick_read_sp();
 
-    if((CENTER - DEAD_ZONE) > sp_val) return JOY_UP;
-    if((CENTER + DEAD_ZONE) < sp_val) return JOY_DOWN;
+    if((CENTER - DEAD_ZONE) > sp_val) return JOY_DOWN;
+    if((CENTER + DEAD_ZONE) < sp_val) return JOY_UP;
     return JOY_CENTER;
 }
 

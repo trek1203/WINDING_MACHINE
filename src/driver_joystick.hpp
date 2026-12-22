@@ -1,6 +1,9 @@
 #pragma once
 #include "main.hpp"
 
+#define JOYSTICK_SW_ENTER (1U << 0)
+#define JOYSTICK_SW_BACK (1U << 1)
+
 extern volatile uint16_t joystick_adc_buf[2]; // 0 -- sp, 1 -- x
 extern volatile bool joystick_button_enter_active;
 extern volatile bool joystick_button_back_active; 

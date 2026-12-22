@@ -38,7 +38,7 @@ volatile bool sw_limit_active = false;
             {
                 vTaskDelay(pdMS_TO_TICKS(20));
 
-                if ((GPIOB->IDR & GPIO_IDR_IDR_10) == 0U)
+                if ((GPIOB->IDR & GPIO_IDR_IDR_1) == 0U)
                 {
                     if ((xCurrentTick - xLastClickTickEnter) > xDebounceDelay)
                     {
@@ -92,7 +92,7 @@ volatile bool sw_limit_active = false;
             {
                 vTaskDelay(pdMS_TO_TICKS(15));
 
-                const bool current_physical_state = ((GPIOB->IDR & GPIO_IDR_IDR_1) == 0U);
+                const bool current_physical_state = ((GPIOB->IDR & GPIO_IDR_IDR_8) == 0U);
 
                 if (current_physical_state != last_stable_limit_state)
                 {
@@ -133,35 +133,61 @@ volatile bool sw_limit_active = false;
 }
 
 
-void init_switch() // PB1 -- концевик, PB10 -- кнопка старт
+void init_switch() // PB8 -- концевик, PB1 -- кнопка старт
 {
-    GPIOB->OSPEEDR |= (0b11U << GPIO_OSPEEDR_OSPEED10_Pos) | (0b11U << GPIO_OSPEEDR_OSPEED1_Pos); // Fast speed
-    GPIOB->PUPDR |= (0b01U << GPIO_PUPDR_PUPD10_Pos) | (0b01U << GPIO_PUPDR_PUPD1_Pos); // Pull-up
+    GPIOB->OSPEEDR |= (0b11U << GPIO_OSPEEDR_OSPEED8_Pos) | (0b11U << GPIO_OSPEEDR_OSPEED1_Pos); // Fast speed
+    GPIOB->PUPDR |= (0b01U << GPIO_PUPDR_PUPD8_Pos) | (0b01U << GPIO_PUPDR_PUPD1_Pos); // Pull-up
 
     SYSCFG->EXTICR[0] |= SYSCFG_EXTICR1_EXTI1_PB;
-    SYSCFG->EXTICR[2] |= SYSCFG_EXTICR3_EXTI10_PB; 
+    SYSCFG->EXTICR[2] |= SYSCFG_EXTICR3_EXTI8_PB; 
     
-    EXTI->FTSR |= EXTI_FTSR_TR1 | EXTI_FTSR_TR10; // Falling trigger
-    EXTI->RTSR |= EXTI_RTSR_TR1; // Rising trigger
+    EXTI->FTSR |= EXTI_FTSR_TR1 | EXTI_FTSR_TR8; // Falling trigger
+    EXTI->RTSR |= EXTI_RTSR_TR8 ; // Rising trigger
 
-    EXTI->IMR |= EXTI_IMR_IM1 | EXTI_IMR_IM10; // Interrupt enable 
+    EXTI->IMR |= EXTI_IMR_IM1 | EXTI_IMR_IM8; // Interrupt enable 
 
     NVIC_SetPriority (EXTI1_IRQn, 6); 
-    NVIC_SetPriority (EXTI15_10_IRQn, 6);
+    NVIC_SetPriority (EXTI9_5_IRQn, 6);
     NVIC_EnableIRQ(EXTI1_IRQn);
-    NVIC_EnableIRQ(EXTI15_10_IRQn);
+    NVIC_EnableIRQ(EXTI9_5_IRQn);
 
     xTaskCreate(vSwitchTask, "Switch task", 512, NULL, tskIDLE_PRIORITY + 2, &xSwitchTaskHandle);
 
 }
+extern "C" {
+    void EXTI9_5_IRQHandler(){ // Концевик
+        // Проверяем линию EXTI8 (Концевик на PB8)
+        BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+
+        if ((EXTI->PR & EXTI_PR_PR8) != 0U) {
+            EXTI->PR = EXTI_PR_PR8;
+
+            if(xSwitchTaskHandle != nullptr)
+            {
+                xTaskNotifyFromISR(xSwitchTaskHandle, SW_LIMIT, eSetBits, &xHigherPriorityTaskWoken); // Если отпущен
+                portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+            }
+        }
+        if((EXTI->PR & EXTI_PR_PR6) != 0U) {
+            EXTI->PR = EXTI_PR_PR6;
+            if(xInputTaskHandle != nullptr)
+            {
+                xTaskNotifyFromISR(xInputTaskHandle, JOYSTICK_SW_BACK, eSetBits, &xHigherPriorityTaskWoken);
+                portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+            }
+        }
+        portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+    }
+}
 
 extern "C" {
-    void EXTI1_IRQHandler(){ // Концевик
-        EXTI->PR |= EXTI_PR_PR1;
-        BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-        if(xSwitchTaskHandle != nullptr)
-        {
-            xTaskNotifyFromISR(xSwitchTaskHandle, SW_LIMIT, eSetBits, &xHigherPriorityTaskWoken); // Если отпущен
+    void EXTI1_IRQHandler(){ // Старт
+        if ((EXTI->PR & EXTI_PR_PR1) != 0U) {
+            EXTI->PR |= EXTI_PR_PR1;
+            BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+            if (xSwitchTaskHandle != nullptr) {
+                xTaskNotifyFromISR(xSwitchTaskHandle, SW_START, eSetBits, &xHigherPriorityTaskWoken);
+            }
             portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
         }
     }
@@ -172,7 +198,7 @@ extern "C" void EXTI15_10_IRQHandler()
 {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
 
-    // 1. Проверяем линию EXTI12 (Аварийный грибок E-STOP на PB12)
+    // Проверяем линию EXTI12 (Аварийный грибок E-STOP на PB12)
     if ((EXTI->PR & EXTI_PR_PR12) != 0U) {
         EXTI->PR = EXTI_PR_PR12;
 
@@ -185,15 +211,6 @@ extern "C" void EXTI15_10_IRQHandler()
             vTaskNotifyGiveFromISR(xEStopTaskHandle, &xHigherPriorityTaskWoken);
         }
     }
-
-    // 2. Проверяем линию EXTI10 (Кнопка Старт на PB10)
-    if ((EXTI->PR & EXTI_PR_PR10) != 0U) {
-        EXTI->PR = EXTI_PR_PR10;
-        if (xSwitchTaskHandle != nullptr) {
-            xTaskNotifyFromISR(xSwitchTaskHandle, SW_START, eSetBits, &xHigherPriorityTaskWoken);
-        }
-    }
-
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 }
 
@@ -211,7 +228,7 @@ extern "C" void EXTI15_10_IRQHandler()
         }
         vTaskDelay(pdMS_TO_TICKS(20)); // Антидребезг 20 мс
 
-        // Проверяем, что пин PB2 действительно в высоком уровне (грибок нажат)
+        // Проверяем, что пин PB12 действительно в высоком уровне (грибок нажат)
         if ((GPIOB->IDR & GPIO_IDR_IDR_12) != 0U) {
             LOG_E("ESTOP", "EMERGENCY STOP PRESSED!");
 
