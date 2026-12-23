@@ -708,3 +708,12 @@
 1382	1906	1797941394744062191	src/CMakeFiles/app.dir/driver_flash.cpp.obj	30f29fc8d8013f76
 1362	1984	1797941394822442209	src/CMakeFiles/app.dir/driver_motor.cpp.obj	c90e01863e98eecd
 1984	2190	1797941395011874156	firmware.elf	39ad4a61a1a738b
+22	458	1797942833825649573	src/CMakeFiles/app.dir/driver_joystick.cpp.obj	5aa509f837aaebaf
+458	812	1797942834160692924	firmware.elf	39ad4a61a1a738b
+17	432	1797942851600397757	src/CMakeFiles/app.dir/driver_joystick.cpp.obj	5aa509f837aaebaf
+432	636	1797942851787610733	firmware.elf	39ad4a61a1a738b
+18	479	1797942913297232229	src/CMakeFiles/app.dir/driver_joystick.cpp.obj	5aa509f837aaebaf
+18	552	1797942913370161592	src/CMakeFiles/app.dir/driver_motor.cpp.obj	c90e01863e98eecd
+552	753	1797942913555792776	firmware.elf	39ad4a61a1a738b
+22	559	1798009102319121980	src/CMakeFiles/app.dir/driver_motor.cpp.obj	c90e01863e98eecd
+559	906	1798009102649420133	firmware.elf	39ad4a61a1a738b

@@ -68,7 +68,7 @@ void vMotorsManuTask(void *pvParameters)
     } 
 
     sp = joystick_read_sp();
-    if((CENTER - DEAD_ZONE) < sp){ // Крутить по часовой
+    if((CENTER + DEAD_ZONE) < sp){ // Крутить по часовой
 
         if ((TIM3->CR1 & TIM_CR1_CEN) && (GPIOB->ODR & GPIO_ODR_ODR_5) == 0) { // Торможение если реверс
                 current_hz_sp = motor_sp_pwm_set_from_to(current_hz_sp, 0, coef);
@@ -77,7 +77,7 @@ void vMotorsManuTask(void *pvParameters)
         motor_sp_dir_clockwise();
         current_hz_sp = motor_sp_pwm_set_from_to(current_hz_sp, joystick_read_hz_sp(coef), coef);
     }
-    else if((CENTER + DEAD_ZONE) > sp){ // Крутить против часовой
+    else if((CENTER - DEAD_ZONE) > sp){ // Крутить против часовой
 
         if ((TIM3->CR1 & TIM_CR1_CEN) && (GPIOB->ODR & GPIO_ODR_ODR_5) != 0) { 
                 current_hz_sp = motor_sp_pwm_set_from_to(current_hz_sp, 0, coef); // Торможение если реверс
@@ -110,7 +110,7 @@ void vZeroSearchTask(void *pvParameters)
     motors_enable();
 
     // Проверяем, не зажат ли концевик уже на старте
-    if ((GPIOB->IDR & GPIO_IDR_IDR_1) == 0U) {
+    if ((GPIOB->IDR & GPIO_IDR_IDR_8) == 0U) {
         motor_x_dir_left();
         current_hz_x = coef.motor_x_freq_limit_sw_exit;
         motor_x_pwm_set(current_hz_x); // Сразу запускаем плавный съезд влево
